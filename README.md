@@ -9,9 +9,10 @@ Ignition Galaxy Link AI is a high-performance, D3-powered visualization tool tha
 ---
 
 ## 📺 See It In Action
-> [![Watch the Demo](https://raw.githubusercontent.com/VAAgent/IgnitionGalaxy-ai/main/path-to-your-screenshot.jpg)](https://www.linkedin.com/posts/sundarindustry40_inductiveautomation-ignitionscada-opensource-ugcPost-7433556417627787264-QyNr)
-> *In this video: Drag-and-drop exports, navigating the Galaxy, and AI-powered Logic Doctor analysis.*
 
+[![Watch the Demo](https://img.shields.io/badge/▶_Watch_Demo_on-LinkedIn-blue?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/posts/sundarindustry40_inductiveautomation-ignitionscada-opensource-ugcPost-7433556417627787264-QyNr)
+
+> *In this video: Drag-and-drop exports, navigating the Galaxy, and AI-powered Logic Doctor analysis.*
 ---
 
 ## 🚀 Two Ways to Use
@@ -53,5 +54,6 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for details on our code of cond
 
 
 *Disclaimer: Ignition Galaxy Link AI is an independent community tool and is not affiliated with Inductive Automation.*
+
 
 
