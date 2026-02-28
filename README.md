@@ -3,6 +3,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Platform: Ignition](https://img.shields.io/badge/Platform-Inductive%20Automation-orange)](https://inductiveautomation.com/)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Try_It_Now-brightgreen?style=for-the-badge)](https://ignitiongalaxy.onrender.com/nexuslink-galaxy.html)
 
 Ignition Galaxy Link AI is a high-performance, D3-powered visualization tool that maps the "hidden" dependencies in your Ignition projects. Instantly see how Perspective Views, Python Scripts, and Tags interact in a force-directed "Galaxy" graph.
 
@@ -54,6 +55,7 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for details on our code of cond
 
 
 *Disclaimer: Ignition Galaxy Link AI is an independent community tool and is not affiliated with Inductive Automation.*
+
 
 
 
