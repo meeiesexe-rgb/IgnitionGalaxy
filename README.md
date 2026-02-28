@@ -38,7 +38,7 @@ To unlock AI code reviews and risk assessment:
 
 ---
 
-## ⚖️ Legal & Licensing
+## Licensing
 This project operates under a **Dual-License Architecture**:
 
 - **Community Layer:** `nexuslink-galaxy.html` and `client_api.py` are **MIT Licensed**. We encourage community forks and UI improvements!
@@ -50,5 +50,6 @@ This project operates under a **Dual-License Architecture**:
 
 ## 🤝 Contributing
 Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+
 
 *Disclaimer: Ignition Galaxy Link AI is an independent community tool and is not affiliated with Inductive Automation.*
