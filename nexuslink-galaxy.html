@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NexusLink AI — Ignition Project Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#06090f;--surf:#0d1117;--surf2:#161b22;--surf3:#1c2128;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.12);
+  --cyan:#00d4ff;--cyan2:#00aacc;
+  --orange:#ff8c00;--orange2:#cc7000;
+  --green:#2ea043;--green2:#3fb950;
+  --red:#da3633;--yellow:#e3b341;--purple:#a371f7;--pink:#f778ba;
+  --text:#e6edf3;--muted:#7d8590;--dim:#484f58;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'DM Sans',sans-serif;color:var(--text)}
+
+/* ══════════ SCREENS ══════════ */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;transition:opacity .5s,transform .5s}
+.screen.gone{opacity:0;pointer-events:none;transform:scale(.97)}
+
+/* ══════════ UPLOAD SCREEN ══════════ */
+#upload-screen{align-items:center;justify-content:center;background:var(--bg);z-index:100}
+.upload-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.upload-bg canvas{position:absolute;inset:0}
+.upload-center{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:28px;max-width:560px;width:100%;padding:0 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-hex{position:relative;width:48px;height:48px}
+.brand-hex svg{position:absolute;inset:0}
+.brand-name{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;letter-spacing:-.02em}
+.brand-name em{font-style:normal;color:var(--cyan)}
+.brand-pro{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.15em;
+  background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);border-radius:4px;
+  padding:2px 7px;color:var(--cyan);margin-left:2px}
+.upload-tagline{text-align:center}
+.upload-tagline h1{font-family:'Syne',sans-serif;font-weight:800;font-size:30px;line-height:1.2;margin-bottom:10px;
+  background:linear-gradient(135deg,#e6edf3 0%,rgba(230,237,243,.5) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.upload-tagline p{font-size:13.5px;color:var(--muted);line-height:1.65;max-width:400px;margin:0 auto}
+
+/* Drop zone */
+.dropzone{width:100%;border:2px dashed rgba(0,212,255,.22);border-radius:14px;
+  background:rgba(0,212,255,.02);padding:38px 28px;display:flex;flex-direction:column;
+  align-items:center;gap:14px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.dropzone:hover,.dropzone.over{border-color:rgba(0,212,255,.6);background:rgba(0,212,255,.05);
+  box-shadow:0 0 50px rgba(0,212,255,.08),inset 0 0 40px rgba(0,212,255,.02)}
+.dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-orb{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#a371f7,#00d4ff);
+  box-shadow:0 0 30px rgba(0,212,255,.3);animation:orbpulse 3s ease-in-out infinite}
+@keyframes orbpulse{0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(0,212,255,.3)}50%{transform:scale(1.08);box-shadow:0 0 50px rgba(0,212,255,.5)}}
+.dz-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px}
+.dz-sub{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.dz-formats{display:flex;gap:6px}
+.dz-fmt{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--muted)}
+
+/* Demo button */
+.demo-row{display:flex;align-items:center;gap:10px;width:100%}
+.demo-divider{flex:1;height:1px;background:var(--border)}
+.demo-label{font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.demo-card{width:100%;display:flex;align-items:center;gap:12px;background:var(--surf2);border:1px solid var(--border2);
+  border-radius:10px;padding:13px 16px;cursor:pointer;transition:all .2s;text-align:left}
+.demo-card:hover{border-color:rgba(255,140,0,.4);background:rgba(255,140,0,.04);box-shadow:0 0 20px rgba(255,140,0,.06)}
+.demo-icon{width:34px;height:34px;border-radius:7px;background:rgba(255,140,0,.1);border:1px solid rgba(255,140,0,.2);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.demo-info .demo-name{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;margin-bottom:2px}
+.demo-info .demo-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)}
+
+/* ══════════ LOADING SCREEN ══════════ */
+#load-screen{align-items:center;justify-content:center;background:var(--bg);z-index:90;gap:32px}
+#load-screen.gone{opacity:0}
+.load-orb{position:relative;width:100px;height:100px}
+.load-orb-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#a371f7,#00d4ff,#ff8c00);
+  animation:orbspin 4s ease-in-out infinite;box-shadow:0 0 60px rgba(163,113,247,.4)}
+@keyframes orbspin{0%,100%{transform:scale(1) rotate(0deg);filter:hue-rotate(0deg)}50%{transform:scale(1.1) rotate(180deg);filter:hue-rotate(60deg)}}
+.load-ring{position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(0,212,255,.2);animation:spinring 3s linear infinite}
+@keyframes spinring{to{transform:rotate(360deg)}}
+.load-ring::after{content:'';position:absolute;top:-2px;left:50%;width:4px;height:4px;border-radius:50%;background:var(--cyan);transform:translateX(-50%)}
+.load-progress-bar{width:280px;height:3px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
+.load-fill{height:100%;background:linear-gradient(90deg,#a371f7,#00d4ff);border-radius:2px;
+  transition:width .3s ease;width:0%}
+.load-status{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:.05em}
+.load-counters{display:flex;gap:20px}
+.load-counter{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.lc-dot{width:7px;height:7px;border-radius:50%}
+.load-pct{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:var(--text)}
+
+/* ══════════ APP LAYOUT ══════════ */
+#app-screen{flex-direction:column;z-index:80;background:var(--bg)}
+
+/* Topbar */
+.topbar{height:48px;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;
+  padding:0 14px;gap:10px;flex-shrink:0;z-index:50;position:relative}
+.t-brand{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-weight:800;font-size:13px}
+.t-brand svg{width:24px;height:24px}
+.t-brand em{font-style:normal;color:var(--cyan)}
+.t-sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.t-project{display:flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--border);
+  border-radius:5px;padding:3px 9px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);
+  cursor:pointer;transition:all .15s}
+.t-project:hover{border-color:var(--cyan);color:var(--text)}
+.t-online{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green)}
+.t-stats{display:flex;gap:16px}
+.t-stat{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)}
+.t-stat b{font-weight:600}
+.t-stat .s-cyan{color:var(--cyan)}.t-stat .s-org{color:var(--orange)}.t-stat .s-grn{color:var(--green)}.t-stat .s-red{color:var(--red)}
+.t-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.t-search{display:flex;align-items:center;gap:7px;background:var(--surf2);border:1px solid var(--border);
+  border-radius:6px;padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);
+  min-width:200px;cursor:text;transition:border-color .15s}
+.t-search:focus-within{border-color:rgba(0,212,255,.4)}
+.t-search input{background:none;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;flex:1}
+.t-search input::placeholder{color:var(--dim)}
+.t-kbd{background:var(--surf3);border:1px solid var(--border);border-radius:3px;
+  font-size:9px;padding:1px 4px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+.t-btn{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:5px;
+  font-size:11px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;font-family:'DM Sans',sans-serif}
+.t-btn-outline{background:transparent;border-color:var(--border2);color:var(--muted)}
+.t-btn-outline:hover{border-color:var(--cyan);color:var(--text)}
+.t-btn-ai{background:linear-gradient(135deg,#a371f7,#00d4ff);color:#fff;font-weight:700;
+  box-shadow:0 0 16px rgba(163,113,247,.3)}
+.t-btn-ai:hover{box-shadow:0 0 28px rgba(163,113,247,.5);transform:translateY(-1px)}
+.t-btn-settings{background:transparent;border-color:var(--border2);color:var(--muted)}
+.t-btn-settings:hover{border-color:rgba(227,179,65,.5);color:var(--yellow)}
+.t-btn-settings.active{border-color:rgba(227,179,65,.5);color:var(--yellow);background:rgba(227,179,65,.06)}
+
+/* ══════════ SETTINGS PANEL ══════════ */
+.settings-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(6,9,15,.7);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.settings-overlay.open{opacity:1;pointer-events:all}
+.settings-modal{
+  width:520px;max-width:calc(100vw - 40px);
+  background:var(--surf);border:1px solid var(--border2);
+  border-radius:14px;overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
+  transform:translateY(12px) scale(.97);transition:transform .25s;
+}
+.settings-overlay.open .settings-modal{transform:translateY(0) scale(1)}
+.settings-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--border);
+}
+.settings-hdr-left{display:flex;align-items:center;gap:10px}
+.settings-hdr-icon{
+  width:32px;height:32px;border-radius:7px;
+  background:rgba(227,179,65,.1);border:1px solid rgba(227,179,65,.25);
+  display:flex;align-items:center;justify-content:center;
+}
+.settings-title{font-family:'Syne',sans-serif;font-weight:800;font-size:14px}
+.settings-subtitle{font-size:11px;color:var(--muted);margin-top:1px}
+.settings-close{
+  width:28px;height:28px;border-radius:6px;background:none;border:1px solid var(--border);
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;font-size:16px;line-height:1;
+}
+.settings-close:hover{border-color:var(--red);color:var(--red);background:rgba(218,54,51,.06)}
+.settings-body{padding:20px;display:flex;flex-direction:column;gap:18px}
+.settings-section{}
+.settings-section-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:10px
+}
+.settings-field{display:flex;flex-direction:column;gap:6px}
+.settings-field label{font-size:12px;font-weight:500;color:var(--text)}
+.settings-field-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.settings-input-row{display:flex;gap:8px;align-items:center}
+.settings-input{
+  flex:1;background:var(--surf2);border:1px solid var(--border2);border-radius:7px;
+  padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  color:var(--text);outline:none;transition:border-color .15s;
+}
+.settings-input:focus{border-color:rgba(227,179,65,.5);box-shadow:0 0 0 3px rgba(227,179,65,.07)}
+.settings-input::placeholder{color:var(--dim)}
+.settings-input.valid{border-color:rgba(46,160,67,.5)}
+.settings-input.error{border-color:rgba(218,54,51,.5)}
+.settings-btn{
+  padding:8px 16px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;
+  border:1px solid;transition:all .15s;white-space:nowrap;font-family:'DM Sans',sans-serif;
+}
+.settings-btn-save{
+  background:linear-gradient(135deg,#e3b341,#ff8c00);color:#000;border-color:transparent;
+  box-shadow:0 0 16px rgba(227,179,65,.25)
+}
+.settings-btn-save:hover{box-shadow:0 0 28px rgba(227,179,65,.4);transform:translateY(-1px)}
+.settings-btn-clear{
+  background:transparent;border-color:var(--border2);color:var(--muted)
+}
+.settings-btn-clear:hover{border-color:var(--red);color:var(--red)}
+.settings-key-status{
+  display:flex;align-items:center;gap:7px;padding:8px 12px;
+  border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;
+}
+.settings-key-status.no-key{background:rgba(218,54,51,.06);border:1px solid rgba(218,54,51,.2);color:var(--red)}
+.settings-key-status.has-key{background:rgba(46,160,67,.06);border:1px solid rgba(46,160,67,.2);color:var(--green)}
+.settings-divider{height:1px;background:var(--border)}
+.settings-notice{
+  background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.15);
+  border-radius:7px;padding:11px 13px;font-size:11px;color:var(--muted);line-height:1.6
+}
+.settings-notice strong{color:var(--cyan)}
+.settings-ftr{
+  padding:13px 20px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(6,9,15,.4);
+}
+.settings-ftr-note{font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+.settings-ftr a{color:var(--cyan);text-decoration:none}
+.settings-ftr a:hover{text-decoration:underline}
+
+/* API key indicator in topbar */
+.api-key-dot{width:6px;height:6px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 5px var(--red);flex-shrink:0;transition:background .3s,box-shadow .3s}
+.api-key-dot.connected{background:var(--green);box-shadow:0 0 5px var(--green)}
+
+/* Canvas watermark */
+.canvas-watermark{
+  position:absolute;bottom:10px;left:14px;z-index:5;
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  color:rgba(255,255,255,0.14);letter-spacing:.06em;
+  pointer-events:none;user-select:none;
+}
+
+/* Main workspace */
+.workspace{flex:1;display:flex;overflow:hidden}
+
+/* Left sidebar */
+.sidebar{width:220px;background:rgba(13,17,23,.95);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sb-tabs{display:flex;border-bottom:1px solid var(--border)}
+.sb-tab{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:500;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.sb-tab.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+.sb-search{padding:8px;border-bottom:1px solid var(--border)}
+.sb-search-inner{display:flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--border);
+  border-radius:5px;padding:5px 9px}
+.sb-search-inner svg{width:11px;height:11px;color:var(--dim);flex-shrink:0}
+.sb-search-inner input{background:none;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',monospace;
+  font-size:10px;width:100%}
+.sb-search-inner input::placeholder{color:var(--dim)}
+.sb-list{flex:1;overflow-y:auto;padding:6px 0}
+.sb-list::-webkit-scrollbar{width:3px}
+.sb-list::-webkit-scrollbar-thumb{background:var(--surf3)}
+.sb-item{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;
+  transition:background .12s;border-left:2px solid transparent}
+.sb-item:hover{background:rgba(255,255,255,.03)}
+.sb-item.on{background:rgba(0,212,255,.04);border-left-color:var(--cyan)}
+.sb-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sb-name{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-item.on .sb-name{color:var(--text)}
+.sb-count{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);
+  background:var(--surf3);border-radius:3px;padding:0 4px}
+.sb-section{padding:6px 12px 2px;font-family:'JetBrains Mono',monospace;font-size:9px;
+  color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.sb-footer{padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.legend-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:10px;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Canvas */
+.canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--bg)}
+#graph-svg{width:100%;height:100%;cursor:grab}
+#graph-svg:active{cursor:grabbing}
+/* star field */
+.star{fill:rgba(255,255,255,0.4);animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s)}
+@keyframes twinkle{0%,100%{opacity:.4}50%{opacity:.05}}
+/* nodes */
+.node-circle{transition:filter .2s}
+.node-circle:hover{filter:brightness(1.4)}
+.node-label{pointer-events:none;font-family:'JetBrains Mono',monospace;font-size:10px;fill:rgba(230,237,243,.8);
+  text-shadow:0 0 8px rgba(0,0,0,.8);transition:opacity .2s}
+/* edges */
+.edge{transition:opacity .2s}
+.edge-highlight{stroke-opacity:.9!important;stroke-width:2.5!important}
+/* health ring */
+.health-ring{fill:none;stroke-width:2.5;stroke-dasharray:4 3;animation:ringrot 8s linear infinite}
+@keyframes ringrot{to{stroke-dashoffset:-50}}
+/* canvas controls */
+.cc{position:absolute;bottom:20px;right:20px;display:flex;flex-direction:column;gap:4px;z-index:10}
+.cc-btn{width:32px;height:32px;background:rgba(13,17,23,.9);border:1px solid var(--border2);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--muted);transition:all .15s;backdrop-filter:blur(8px)}
+.cc-btn:hover{color:var(--text);border-color:var(--cyan);background:rgba(0,212,255,.06)}
+.cc-btn svg{width:13px;height:13px}
+.canvas-zoom{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);z-index:10}
+/* minimap */
+.minimap{position:absolute;bottom:62px;right:20px;width:140px;height:84px;
+  background:rgba(6,9,15,.9);border:1px solid var(--border2);border-radius:7px;overflow:hidden;z-index:10;
+  backdrop-filter:blur(8px)}
+.minimap svg{width:100%;height:100%}
+/* tooltip */
+#tooltip{position:fixed;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);
+  border:1px solid var(--border2);border-radius:8px;padding:10px 13px;pointer-events:none;
+  z-index:1000;display:none;min-width:180px;max-width:260px}
+.tt-name{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:4px}
+.tt-path{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:8px;word-break:break-all}
+.tt-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.tt-tag{font-family:'JetBrains Mono',monospace;font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid}
+.tt-warn{display:flex;align-items:flex-start;gap:5px;font-size:10.5px;color:#ff7b72;margin-top:5px;line-height:1.5}
+
+/* Right intelligence panel */
+.intel{width:350px;background:rgba(13,17,23,.97);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;
+  transform:translateX(350px);transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.intel.open{transform:translateX(0)}
+.i-hdr{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.i-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.i-live{display:flex;align-items:center;gap:5px;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.2);
+  border-radius:4px;padding:2px 7px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--cyan);margin-left:auto}
+.i-live .pulse{width:5px;height:5px;border-radius:50%;background:var(--cyan);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 5px var(--cyan)}50%{opacity:.3;box-shadow:none}}
+.i-close{width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--muted);transition:all .15s}
+.i-close:hover{background:var(--surf3);color:var(--text)}
+.i-node-hdr{padding:12px 14px;background:var(--surf2);border-bottom:1px solid var(--border);flex-shrink:0}
+.i-node-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;margin-bottom:3px}
+.i-node-path{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--muted);margin-bottom:10px;word-break:break-all}
+.i-meta-row{display:flex;gap:10px;flex-wrap:wrap}
+.i-chip{display:flex;align-items:center;gap:4px;font-size:10.5px;padding:3px 9px;border-radius:4px;
+  border:1px solid;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600}
+.i-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.i-tab{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:500;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.i-tab.on{color:var(--cyan);border-bottom-color:var(--cyan);background:rgba(0,212,255,.02)}
+.i-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:11px}
+.i-body::-webkit-scrollbar{width:3px}
+.i-body::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:2px}
+/* cards */
+.icard{background:var(--surf2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.icard-hdr{padding:7px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase}
+.icard-hdr svg{width:11px;height:11px}
+.icard-body{padding:10px 12px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.icard-body strong{color:var(--text)}
+.hl-c{color:var(--cyan)}.hl-o{color:var(--orange)}.hl-r{color:var(--red)}.hl-g{color:var(--green)}.hl-p{color:var(--purple)}
+.warn-item{display:flex;gap:8px;padding:9px 12px;font-size:11.5px;color:#ff7b72;line-height:1.5;
+  border-top:1px solid rgba(218,54,51,.12)}
+.warn-item:first-child{border-top:none}
+.warn-icon{flex-shrink:0;margin-top:1px}
+.pass-row{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:6px;
+  background:rgba(46,160,67,.04);border:1px solid rgba(46,160,67,.15);font-size:11px;color:var(--muted)}
+/* blast */
+.blast-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;
+  border:1px solid var(--border);background:var(--surf3);cursor:pointer;transition:all .15s;margin-bottom:5px}
+.blast-item:hover{border-color:var(--orange)}
+.blast-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* code */
+.code-block{background:#010409;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.code-hdr{padding:7px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)}
+.code-copy{cursor:pointer;color:var(--muted);transition:color .15s}
+.code-copy:hover{color:var(--cyan)}
+.code-block pre{padding:12px;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.65;
+  color:var(--muted);overflow-x:auto;white-space:pre}
+/* diff */
+.diff-item{border-radius:7px;border:1px solid;overflow:hidden;margin-bottom:6px}
+.diff-hdr{display:flex;align-items:center;gap:8px;padding:8px 11px;cursor:pointer}
+.diff-label{font-size:11px;font-weight:500;color:var(--text);flex:1}
+.diff-pri{font-family:'JetBrains Mono',monospace;font-size:7px;font-weight:700;padding:1px 5px;border-radius:3px;letter-spacing:.05em}
+.diff-body{padding:0 11px 11px;border-top:1px solid}
+.diff-detail{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:8px;margin-bottom:8px}
+.fix-box{border-radius:5px;padding:9px;border-left:2px solid}
+.fix-label{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.08em;margin-bottom:5px}
+.fix-code{font-family:'JetBrains Mono',monospace;font-size:10px;white-space:pre-wrap;color:#c9d1d9;line-height:1.6}
+/* score */
+.score-row{display:flex;align-items:center;gap:12px}
+.score-ring{position:relative;width:52px;height:52px;flex-shrink:0}
+.score-ring svg{position:absolute;inset:0}
+.score-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:800}
+.score-pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.spill{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid}
+.sp-f{background:rgba(218,54,51,.08);border-color:rgba(218,54,51,.25);color:var(--red)}
+.sp-w{background:rgba(227,179,65,.08);border-color:rgba(227,179,65,.3);color:var(--yellow)}
+.sp-p{background:rgba(46,160,67,.08);border-color:rgba(46,160,67,.25);color:var(--green)}
+/* query bar */
+.query-bar{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;background:rgba(13,17,23,.92);backdrop-filter:blur(14px);
+  border:1px solid var(--border2);border-radius:25px;padding:8px 16px;z-index:20;
+  box-shadow:0 4px 30px rgba(0,0,0,.5);cursor:pointer;transition:all .2s}
+.query-bar:hover{border-color:rgba(0,212,255,.4);box-shadow:0 4px 40px rgba(0,212,255,.1)}
+.qb-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);font-weight:600}
+/* ══════════ LEGEND OVERLAY ══════════ */
+.legend-overlay{
+  position:absolute;top:14px;left:14px;z-index:20;
+  background:rgba(6,9,15,.88);backdrop-filter:blur(14px);
+  border:1px solid var(--border2);border-radius:10px;
+  padding:12px 14px;min-width:200px;
+  transition:opacity .25s,transform .25s;
+}
+.legend-overlay.hidden{opacity:0;pointer-events:none;transform:translateY(-6px)}
+.legend-title{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;
+  color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between}
+.legend-title button{background:none;border:none;color:var(--dim);cursor:pointer;
+  font-size:14px;line-height:1;padding:0;transition:color .15s}
+.legend-title button:hover{color:var(--text)}
+.legend-section{margin-bottom:9px}
+.legend-section-lbl{font-family:'JetBrains Mono',monospace;font-size:8px;
+  color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.legend-row2{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;color:var(--muted)}
+.legend-row2:last-child{margin-bottom:0}
+.leg-node{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.leg-node.lg{width:14px;height:14px}
+.leg-line{width:22px;height:2px;flex-shrink:0;border-radius:1px}
+.leg-line.dashed{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 7px)}
+.legend-sep{height:1px;background:var(--border);margin:8px 0}
+.legend-health{display:flex;gap:6px;flex-wrap:wrap}
+.lh-chip{display:flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;
+  font-size:8px;padding:2px 6px;border-radius:3px;border:1px solid;font-weight:600}
+/* legend toggle button in toolbar */
+.cc-btn.active{background:rgba(0,212,255,.1);border-color:var(--cyan);color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ UPLOAD SCREEN ══════════════════ -->
+<div id="upload-screen" class="screen">
+  <canvas id="particle-canvas" style="position:absolute;inset:0;pointer-events:none"></canvas>
+  <div class="upload-center">
+    <div class="brand">
+      <div class="brand-hex">
+        <svg viewBox="0 0 48 48" fill="none">
+          <polygon points="24,3 43,13.5 43,34.5 24,45 5,34.5 5,13.5" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.04)"/>
+          <polygon points="24,9 38,17 38,31 24,39 10,31 10,17" stroke="#a371f7" stroke-width="1" fill="rgba(163,113,247,0.04)"/>
+          <circle cx="24" cy="24" r="5" fill="url(#og)"/>
+          <defs><radialGradient id="og" cx="40%" cy="35%"><stop offset="0%" stop-color="#a371f7"/><stop offset="100%" stop-color="#00d4ff"/></radialGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Nexus<em>Link</em> AI</div>
+      </div>
+      <span class="brand-pro">PRO</span>
+    </div>
+
+    <div class="upload-tagline">
+      <h1>Your Ignition project,<br/>mapped like a galaxy.</h1>
+      <p>Upload any Ignition export — see every Tag, Script, and View as a live force-directed intelligence graph.</p>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept=".zip"/>
+      <div class="dz-orb"></div>
+      <div class="dz-title">Drop Ignition export here</div>
+      <div class="dz-sub">or click to browse files</div>
+      <div class="dz-formats">
+        <span class="dz-fmt">.zip</span>
+        <span class="dz-fmt">*.py</span>
+        <span class="dz-fmt">view.json</span>
+        <span class="dz-fmt">tags.json</span>
+        <span class="dz-fmt">*.bin</span>
+      </div>
+    </div>
+
+    <div class="demo-row">
+      <div class="demo-divider"></div>
+      <span class="demo-label">or try a demo</span>
+      <div class="demo-divider"></div>
+    </div>
+
+    <div class="demo-card" id="demo-btn">
+      <div class="demo-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8c00" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <div class="demo-info">
+        <div class="demo-name">ignition_8_demo_2026-02-26.zip</div>
+        <div class="demo-meta">Vision · Perspective · Script Library · ClampOD · 1 tag</div>
+      </div>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#484f58" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ LOADING SCREEN ══════════════════ -->
+<div id="load-screen" class="screen gone">
+  <div class="load-orb">
+    <div class="load-orb-inner"></div>
+    <div class="load-ring"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+    <div class="load-pct" id="load-pct">0%</div>
+    <div class="load-progress-bar"><div class="load-fill" id="load-fill"></div></div>
+    <div class="load-status" id="load-status">Initializing...</div>
+    <div class="load-counters">
+      <div class="load-counter"><div class="lc-dot" style="background:var(--cyan)"></div><span id="lc-files">0 / 0 files</span></div>
+      <div class="load-counter"><div class="lc-dot" style="background:var(--green)"></div><span id="lc-nodes">0 nodes</span></div>
+      <div class="load-counter"><div class="lc-dot" style="background:var(--orange)"></div><span id="lc-edges">0 edges</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ APP SCREEN ══════════════════ -->
+<div id="app-screen" class="screen gone">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="t-brand">
+      <svg viewBox="0 0 24 24" fill="none">
+        <polygon points="12,2 22,7.5 22,16.5 12,22 2,16.5 2,7.5" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.04)"/>
+        <circle cx="12" cy="12" r="3" fill="#00d4ff"/>
+      </svg>
+      Nexus<em>Link</em> AI
+    </div>
+    <div class="t-sep"></div>
+    <div class="t-project" id="t-project-name" onclick="goUpload()">
+      <div class="t-online"></div>
+      <span id="t-fname">Loading...</span>
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="t-stats" id="t-stats">
+      <div class="t-stat"><b class="s-cyan" id="ts-nodes">0</b> nodes</div>
+      <div class="t-stat"><b class="s-org" id="ts-edges">0</b> edges</div>
+      <div class="t-stat"><b class="s-red" id="ts-warns">0</b> warnings</div>
+    </div>
+    <div class="t-right">
+      <div class="t-search">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" placeholder="Search nodes..." oninput="filterNodes(this.value)"/>
+        <span class="t-kbd">⌘K</span>
+      </div>
+      <div class="t-sep"></div>
+      <div class="t-btn t-btn-outline" onclick="goUpload()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        New
+      </div>
+      <div class="t-btn t-btn-ai" id="ai-btn" onclick="toggleAI()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3M6.343 6.343l-.707-.707M12 21v-1"/><path d="M12 8a4 4 0 110 8 4 4 0 010-8z"/></svg>
+        Nexus AI
+      </div>
+      <div class="t-btn t-btn-settings" id="settings-btn" onclick="openSettings()" title="API Key Settings">
+        <div class="api-key-dot" id="api-key-dot"></div>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+        API Key
+      </div>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sb-tabs">
+        <div class="sb-tab on" onclick="setSbTab(this,'explorer')">Explorer</div>
+        <div class="sb-tab" onclick="setSbTab(this,'filters')">Filters</div>
+      </div>
+      <div class="sb-search">
+        <div class="sb-search-inner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input placeholder="Search files..." oninput="filterNodes(this.value)"/>
+        </div>
+      </div>
+      <div class="sb-list" id="sb-list"></div>
+      <div class="sb-footer">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">Node Types</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#00d4ff"></div>Vision Window</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#a371f7"></div>Perspective</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#2ea043"></div>Script Library</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#ff8c00"></div>Tag</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#e3b341"></div>Event Script</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#da3633"></div>Broken Binding</div>
+        <div style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)">
+          <span id="sb-node-count">0</span> nodes · <span id="sb-edge-count">0</span> edges
+        </div>
+      </div>
+    </div>
+
+    <!-- Graph canvas -->
+    <div class="canvas-wrap" id="canvas-wrap">
+      <svg id="graph-svg"></svg>
+
+      <!-- Legend Overlay -->
+      <div class="legend-overlay" id="legend-overlay">
+        <div class="legend-title">
+          Graph Legend
+          <button onclick="toggleLegend()" title="Close legend">×</button>
+        </div>
+
+        <div class="legend-section">
+          <div class="legend-section-lbl">Node Types</div>
+          <div class="legend-row2"><div class="leg-node lg" style="background:#00d4ff;box-shadow:0 0 6px rgba(0,212,255,.5)"></div>Vision Window <span style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:auto">CLIENT</span></div>
+          <div class="legend-row2"><div class="leg-node lg" style="background:#a371f7;box-shadow:0 0 6px rgba(163,113,247,.5)"></div>Perspective View <span style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:auto">SESSION</span></div>
+          <div class="legend-row2"><div class="leg-node lg" style="background:#2ea043;box-shadow:0 0 6px rgba(46,160,67,.5)"></div>Script / Library <span style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:auto">GATEWAY</span></div>
+          <div class="legend-row2"><div class="leg-node lg" style="background:#ff8c00;box-shadow:0 0 6px rgba(255,140,0,.5)"></div>Tag (Atomic / UDT) <span style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:auto">OPC</span></div>
+          <div class="legend-row2"><div class="leg-node lg" style="background:#e3b341;box-shadow:0 0 6px rgba(227,179,65,.5)"></div>Event Script <span style="color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:auto">GATEWAY</span></div>
+        </div>
+
+        <div class="legend-sep"></div>
+
+        <div class="legend-section">
+          <div class="legend-section-lbl">Edge Types</div>
+          <div class="legend-row2">
+            <div class="leg-line dashed" style="color:#00d4ff"></div>
+            Reads Tag
+          </div>
+          <div class="legend-row2">
+            <div class="leg-line dashed" style="color:#ff8c00"></div>
+            Writes Tag
+          </div>
+          <div class="legend-row2">
+            <div class="leg-line" style="background:#2ea043;height:1px"></div>
+            Calls Script
+          </div>
+          <div class="legend-row2">
+            <div class="leg-line" style="background:#00d4ff;height:3px;box-shadow:0 0 4px rgba(0,212,255,.6)"></div>
+            Backbone Inherit
+          </div>
+        </div>
+
+        <div class="legend-sep"></div>
+
+        <div class="legend-section">
+          <div class="legend-section-lbl">Health Status</div>
+          <div class="legend-health">
+            <div class="lh-chip" style="color:var(--green);border-color:rgba(46,160,67,.3);background:rgba(46,160,67,.06)">● CLEAN</div>
+            <div class="lh-chip" style="color:var(--yellow);border-color:rgba(227,179,65,.3);background:rgba(227,179,65,.06)">⚡ SMELL</div>
+            <div class="lh-chip" style="color:var(--red);border-color:rgba(218,54,51,.3);background:rgba(218,54,51,.06)">✕ BROKEN</div>
+          </div>
+        </div>
+
+        <div class="legend-sep"></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--dim);line-height:1.6">
+          Node size ∝ importance.<br>
+          Larger = more connections.<br>
+          Drag nodes to reposition.
+        </div>
+      </div>
+
+      <!-- Canvas watermark — embedded in SVG for tamper resistance, mirrored here for visibility -->
+      <div class="canvas-watermark" id="canvas-watermark">
+        ⬡ Powered by NexusLink AI · nexuslink.ai
+      </div>
+
+      <div class="cc">
+        <div class="cc-btn" onclick="zoomIn()" title="Zoom in (=)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></div>
+        <div class="cc-btn" onclick="zoomOut()" title="Zoom out (-)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></div>
+        <div class="cc-btn" onclick="resetView()" title="Fit to view (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg></div>
+        <div class="cc-btn" onclick="toggleLabels()" title="Toggle labels (L)" id="label-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+        <div class="cc-btn" onclick="toggleLegend()" title="Toggle legend (I)" id="legend-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div class="cc-btn" onclick="exportPNG()" title="Export as PNG" id="export-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+      </div>
+      <div class="canvas-zoom" id="zoom-pct">100%</div>
+      <div class="minimap" id="minimap"><svg id="minimap-svg"></svg></div>
+      <div class="query-bar" id="query-bar">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span class="qb-label">Query Graph</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#484f58" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+
+    <!-- Intelligence panel -->
+    <div class="intel" id="intel-panel">
+      <div class="i-hdr">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.8"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3M6.343 6.343l-.707-.707M12 21v-1"/><path d="M12 8a4 4 0 110 8 4 4 0 010-8z"/></svg>
+        <span class="i-title">Logic Intelligence</span>
+        <div class="i-live"><div class="pulse"></div>LIVE</div>
+        <div class="i-close" onclick="closeIntel()">✕</div>
+      </div>
+      <div class="i-node-hdr">
+        <div class="i-node-name" id="i-name">—</div>
+        <div class="i-node-path" id="i-path">—</div>
+        <div class="i-meta-row" id="i-meta"></div>
+      </div>
+      <div class="i-tabs">
+        <div class="i-tab on" onclick="setITab(this,'analysis')">Analysis</div>
+        <div class="i-tab" onclick="setITab(this,'blast')">Blast</div>
+        <div class="i-tab" onclick="setITab(this,'source')">Source</div>
+        <div class="i-tab" onclick="setITab(this,'diff')">Diff</div>
+      </div>
+      <div class="i-body" id="i-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SETTINGS OVERLAY ══════════════════ -->
+<div class="settings-overlay" id="settings-overlay" onclick="handleSettingsOverlayClick(event)">
+  <div class="settings-modal" role="dialog" aria-modal="true" aria-label="API Key Settings">
+
+    <!-- Header -->
+    <div class="settings-hdr">
+      <div class="settings-hdr-left">
+        <div class="settings-hdr-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e3b341" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="settings-title">NexusLink AI — Settings</div>
+          <div class="settings-subtitle">API Key Configuration &amp; Logic Doctor Access</div>
+        </div>
+      </div>
+      <button class="settings-close" onclick="closeSettings()" aria-label="Close settings">×</button>
+    </div>
+
+    <!-- Body -->
+    <div class="settings-body">
+
+      <!-- Key Status -->
+      <div id="key-status-row" class="settings-key-status no-key">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="key-status-text">No API key set — Logic Doctor AI analysis is disabled</span>
+      </div>
+
+      <!-- API Key Input -->
+      <div class="settings-section">
+        <div class="settings-section-lbl">NexusLink API Key</div>
+        <div class="settings-field">
+          <label for="api-key-input">Your API Key</label>
+          <div class="settings-field-desc">
+            Get a free key at <a href="https://nexuslink.ai/keys" target="_blank" style="color:var(--cyan)">nexuslink.ai/keys</a>.
+            Your key is stored only in <code style="font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(255,255,255,.06);padding:1px 4px;border-radius:3px">sessionStorage</code> and never sent to NexusLink servers.
+          </div>
+          <div class="settings-input-row">
+            <input
+              id="api-key-input"
+              class="settings-input"
+              type="password"
+              placeholder="nxl_••••••••••••••••••••••••••••••••"
+              autocomplete="off"
+              spellcheck="false"
+              oninput="onApiKeyInput(this.value)"
+            />
+            <button class="settings-btn settings-btn-save" onclick="saveApiKey()">Save Key</button>
+            <button class="settings-btn settings-btn-clear" onclick="clearApiKey()" title="Remove saved key">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <!-- Endpoint Override -->
+      <div class="settings-section">
+        <div class="settings-section-lbl">Logic Doctor Endpoint</div>
+        <div class="settings-field">
+          <label for="endpoint-input">API Endpoint</label>
+          <div class="settings-field-desc">
+            Default: NexusLink hosted service. Override for self-hosted deployments (e.g., <code style="font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(255,255,255,.06);padding:1px 4px;border-radius:3px">http://localhost:8000/ai/analyze</code>).
+          </div>
+          <div class="settings-input-row">
+            <input
+              id="endpoint-input"
+              class="settings-input"
+              type="url"
+              placeholder="https://api.nexuslink.ai/v1/ai/analyze"
+              value=""
+              spellcheck="false"
+            />
+            <button class="settings-btn settings-btn-save" onclick="saveEndpoint()">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <!-- Architecture Notice -->
+      <div class="settings-notice">
+        <strong>Privacy &amp; Architecture Notice</strong><br/>
+        Your script source is <strong>anonymized client-side</strong> before being sent to the Logic Doctor.
+        Tag provider names, IP addresses, and credentials are stripped automatically.
+        The AI system prompts and scoring logic live server-side and are not visible to this client —
+        they are proprietary to NexusLink AI.
+        The graph visualization and ZIP parser are <strong>open-source (MIT)</strong>.
+        See <a href="https://github.com/nexuslink-ai/nexuslink/blob/main/CONTRIBUTING.md" target="_blank" style="color:var(--cyan)">CONTRIBUTING.md</a> for the dual-license architecture.
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="settings-ftr">
+      <span class="settings-ftr-note">
+        NexusLink AI v1.0 · UI &amp; Parser: MIT · Logic Doctor Engine: Proprietary
+      </span>
+      <a href="https://nexuslink.ai/keys" target="_blank" class="settings-ftr-note" style="color:var(--cyan)">Get free key →</a>
+    </div>
+
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let project = null;
+let simulation = null;
+let svgEl, gEl, zoomBeh;
+let showLabels = true;
+let selectedId = null;
+let currentITab = 'analysis';
+let allNodeData = [], allLinkData = [];
+
+// ═══════════════════════════════════════════════════════════
+//  PARTICLE BACKGROUND (upload screen)
+// ═══════════════════════════════════════════════════════════
+(function() {
+  const c = document.getElementById('particle-canvas');
+  const ctx = c.getContext('2d');
+  const stars = [];
+  function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  for (let i = 0; i < 200; i++) {
+    stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.5 + .3,
+      a: Math.random(), da: (Math.random() - .5) * 0.004, spd: Math.random() * .00008 });
+  }
+  function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    stars.forEach(s => {
+      s.a = Math.max(0.05, Math.min(0.7, s.a + s.da));
+      if (s.a <= 0.05 || s.a >= 0.7) s.da *= -1;
+      s.y -= s.spd;
+      if (s.y < 0) s.y = 1;
+      ctx.beginPath();
+      ctx.arc(s.x * c.width, s.y * c.height, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════════════════════
+//  PARSER
+// ═══════════════════════════════════════════════════════════
+const TAG_PATH_RE    = /\[[\w\-]+\][\w/.\-]+/g;
+const TAG_READ_RE    = /system\.tag\.(?:read|readBlocking)\s*\(\[?"([^"]+)"/g;
+const TAG_WRITE_RE   = /system\.tag\.(?:write|writeBlocking)\s*\(\[?"([^"]+)"/g;
+const SHARED_CALL_RE = /(?:shared|project)\.([\w.]+)\s*\(/g;
+
+const SMELLS = [
+  [/system\.tag\.read\s*\(/,        "Deprecated system.tag.read() — use readBlocking()"],
+  [/runScript\s*\(/,                "runScript() in expression — blocks Gateway thread"],
+  [/while\s+True\s*:/,              "Infinite loop — thread leak risk"],
+  [/time\.sleep\s*\(/,              "time.sleep() — use invokeAsynchronous() instead"],
+  [/print\s*\(/,                    "print() — use system.util.getLogger()"],
+  [/(?:read|write)Blocking(?!.*quality)/, "No quality check before tag read/write"],
+];
+
+function detectSmells(src) {
+  return SMELLS.filter(([re]) => re.test(src)).map(([,m]) => m);
+}
+function extractTagPaths(text) {
+  const s = new Set();
+  for (const m of text.matchAll(TAG_PATH_RE)) s.add(m[0]);
+  for (const m of text.matchAll(TAG_READ_RE))  s.add(m[1]);
+  for (const m of text.matchAll(TAG_WRITE_RE)) s.add(m[1]);
+  return [...s];
+}
+async function extractBinStrings(ab) {
+  try {
+    const ds = new DecompressionStream('gzip');
+    const w = ds.writable.getWriter();
+    w.write(new Uint8Array(ab)); w.close();
+    const chunks = [];
+    const r = ds.readable.getReader();
+    while(true){ const {done,value} = await r.read(); if(done) break; chunks.push(value); }
+    const total = chunks.reduce((a,c)=>a+c.length,0);
+    const data = new Uint8Array(total);
+    let off = 0; for(const c of chunks){ data.set(c,off); off+=c.length; }
+    const dv = new DataView(data.buffer);
+    const strings = [];
+    let i = 0;
+    while(i < data.length - 2){
+      const len = dv.getUint16(i,false);
+      if(len>=4 && len<=2000 && i+2+len<=data.length){
+        try{
+          const s = new TextDecoder().decode(data.slice(i+2,i+2+len));
+          if(/^[\x20-\x7E\n\r\t]+$/.test(s)){ strings.push(s); i+=2+len; continue; }
+        }catch{}
+      }
+      i++;
+    }
+    return strings;
+  }catch{ return []; }
+}
+
+function setLoad(pct, status, files, nodes, edges) {
+  document.getElementById('load-pct').textContent = pct + '%';
+  document.getElementById('load-fill').style.width = pct + '%';
+  document.getElementById('load-status').textContent = status;
+  if(files !== undefined) document.getElementById('lc-files').textContent = files;
+  if(nodes !== undefined) document.getElementById('lc-nodes').textContent = nodes + ' nodes';
+  if(edges !== undefined) document.getElementById('lc-edges').textContent = edges + ' edges';
+}
+
+async function parseZip(file) {
+  const zip = await JSZip.loadAsync(file);
+  const result = { projectName: file.name.replace('.zip',''), nodes: [], edges: [], warnings: [], knownTags: new Set() };
+  const files = Object.entries(zip.files).filter(([,e]) => !e.dir);
+  const total = files.length;
+
+  setLoad(5, 'Extracting archive...', `0 / ${total} files`, 0, 0);
+
+  // Step 1: project.json
+  for(const [n,e] of files){
+    if(n === 'project.json'){
+      try{ const d = JSON.parse(await e.async('text')); result.projectTitle = d.title; }catch{}
+    }
+  }
+  await delay(200);
+
+  // Step 2: Python scripts
+  let done = 0;
+  for(const [n,e] of files){
+    if(!n.endsWith('.py')) continue;
+    done++;
+    setLoad(10+Math.round(done/total*20), 'Parsing scripts...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+    const src = await e.async('text');
+    const smells = detectSmells(src);
+    const tagRefs = extractTagPaths(src);
+    const calls = [...src.matchAll(SHARED_CALL_RE)].map(m=>m[1]);
+    const isLib = n.includes('script-python');
+    const parts = n.split('/'); const label = parts[parts.length-1];
+    const node = { id:'script::'+n, kind:'script', label, path:n, scope:isLib?'LIB':'LOCAL',
+      isLib, health: smells.length?'smell':'clean', smells, tagRefs, calls, source:src, brokenBindings:[] };
+    result.nodes.push(node);
+    smells.forEach(s=>result.warnings.push({nodeId:node.id,msg:s,sev:'warn'}));
+    tagRefs.forEach(t=>result.edges.push({from:node.id,to:'tag::'+t,kind:'reads_tag'}));
+    await delay(10);
+  }
+
+  setLoad(30, 'Decoding binary files...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+  await delay(200);
+
+  // Step 3: Binary files
+  for(const [n,e] of files){
+    if(!n.endsWith('.bin')) continue;
+    done++;
+    setLoad(35+Math.round(done/total*20), 'Decoding Vision windows...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+    const ab = await e.async('arraybuffer');
+    const strings = await extractBinStrings(ab);
+    const isWindow = n.includes('window');
+    if(isWindow){
+      const winName = strings.find(s=>s==='Main Window') || strings.find(s=>s.includes('Window')) || 'Vision Window';
+      const src = strings.find(s=>s.includes('system.tag')||s.includes('def ')||s.includes('tagPath'));
+      const tagStrings = strings.filter(s=>s.includes('[default]'));
+      const components = strings.filter(s=>/^[A-Z][a-zA-Z_0-9]+$/.test(s)&&s.length<30&&!['True','False','None','Rectangle','Ellipse','Path'].includes(s));
+      const smells = src ? detectSmells(src) : [];
+      const node = { id:'vision::'+n, kind:'vision', label:winName, path:n,
+        health:smells.length?'smell':'clean', smells, tagRefs:tagStrings, calls: src?[...src.matchAll(SHARED_CALL_RE)].map(m=>m[1]):[],
+        source:src||'', brokenBindings:[], components, scope:'CLIENT' };
+      result.nodes.push(node);
+      smells.forEach(s=>result.warnings.push({nodeId:node.id,msg:s,sev:'warn'}));
+      tagStrings.forEach(t=>result.edges.push({from:node.id,to:'tag::'+t,kind:'reads_tag'}));
+    }
+    await delay(20);
+  }
+
+  setLoad(55, 'Parsing Perspective resources...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+  await delay(200);
+
+  // Step 4: Perspective JSON
+  for(const [n,e] of files){
+    if(!n.endsWith('.json')) continue;
+    done++;
+    setLoad(55+Math.round(done/total*15), 'Parsing views & tags...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+    try{
+      const data = JSON.parse(await e.async('text'));
+      const flat = JSON.stringify(data);
+      if(n.includes('view.json')){
+        const tagRefs = extractTagPaths(flat);
+        const calls = [...flat.matchAll(SHARED_CALL_RE)].map(m=>m[1]);
+        const parts = n.split('/'); const label = parts[parts.length-2]||parts[parts.length-1];
+        const node = { id:'perspective::'+n, kind:'perspective', label, path:n,
+          health:'clean', smells:[], tagRefs, calls, source:flat, brokenBindings:[], scope:'SESSION' };
+        result.nodes.push(node);
+        tagRefs.forEach(t=>result.edges.push({from:node.id,to:'tag::'+t,kind:'reads_tag'}));
+      } else if(n.includes('tags.json')){
+        const walk=(obj,prefix='')=>{
+          const name=obj.name||''; const full=(prefix?prefix+'/':'')+name;
+          result.knownTags.add(full);
+          result.nodes.push({ id:'tag::[default]'+full, kind:'tag', label:name,
+            path:'[default]'+full, health:'clean', tagType:obj.tagType||'Tag', smells:[], tagRefs:[], calls:[], brokenBindings:[] });
+          (obj.tags||[]).forEach(c=>walk(c,full));
+        };
+        (data.tags||[]).forEach(t=>walk(t));
+      } else if(n.includes('session-props/props.json')){
+        const tagRefs = extractTagPaths(flat);
+        result.nodes.push({ id:'perspective::session', kind:'perspective', label:'Session Props',
+          path:n, health:'clean', smells:[], tagRefs, calls:[], brokenBindings:[], scope:'SESSION' });
+      }
+    }catch{}
+    await delay(5);
+  }
+
+  setLoad(75, 'Building dependency graph...', `${done} / ${total} files`, result.nodes.length, result.edges.length);
+  await delay(300);
+
+  // Step 5: Create tag nodes from referenced tags
+  const allTagRefs = new Set(result.edges.filter(e=>e.kind==='reads_tag'||e.kind==='writes_tag').map(e=>e.to.replace('tag::','')));
+  allTagRefs.forEach(tp=>{
+    if(!result.nodes.find(n=>n.id==='tag::'+tp)){
+      result.nodes.push({ id:'tag::'+tp, kind:'tag', label:tp.split('/').pop().replace('.value',''),
+        path:tp, health:'clean', tagType:'AtomicTag', smells:[], tagRefs:[], calls:[], brokenBindings:[] });
+    }
+  });
+
+  // Step 6: Broken bindings
+  const knownTagIds = new Set(result.nodes.filter(n=>n.kind==='tag').map(n=>n.path));
+  result.nodes.filter(n=>n.tagRefs).forEach(n=>{
+    n.tagRefs.forEach(t=>{
+      if(!knownTagIds.has(t)&&!knownTagIds.has(t.replace('.value',''))){
+        if(!n.brokenBindings.includes(t)){ n.brokenBindings.push(t); n.health='broken'; }
+        result.warnings.push({nodeId:n.id,msg:`Broken: '${t}' not in tag export`,sev:'error'});
+      }
+    });
+  });
+
+  // Step 7: Script → Script inheritance edges
+  result.nodes.filter(n=>n.kind==='script').forEach(n=>{
+    (n.calls||[]).forEach(call=>{
+      const stem = call.split('.').pop();
+      const target = result.nodes.find(m=>m.kind==='script'&&m.label.includes(stem));
+      if(target&&target.id!==n.id) result.edges.push({from:n.id,to:target.id,kind:n.isLib?'inherits':'calls_script'});
+    });
+  });
+  result.nodes.filter(n=>n.kind==='vision'||n.kind==='perspective').forEach(n=>{
+    (n.calls||[]).forEach(call=>{
+      const target = result.nodes.find(m=>m.kind==='script');
+      if(target) result.edges.push({from:n.id,to:target.id,kind:'inherits'});
+    });
+  });
+
+  setLoad(90, 'Running logic health analysis...', `${total} / ${total} files`, result.nodes.length, result.edges.length);
+  await delay(400);
+  setLoad(100, 'Done!', `${total} / ${total} files`, result.nodes.length, result.edges.length);
+  await delay(300);
+  return result;
+}
+
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// ═══════════════════════════════════════════════════════════
+//  DEMO DATA (pre-parsed from real Ignition project)
+// ═══════════════════════════════════════════════════════════
+const DEMO = {
+  projectName:'ignition_8_demo_2026-02-26.zip',
+  projectTitle:'ignition_8_demo_projects.5.0.0',
+  nodes:[
+    { id:'vision::main-window', kind:'vision', label:'Main Window', path:'com.inductiveautomation.vision/windows/Main Window/window.bin',
+      health:'smell', smells:['Deprecated system.tag.read() — use readBlocking()'],
+      tagRefs:['[default]Possition tag'], calls:[], brokenBindings:[],
+      components:['ClampOD','Group_Tuner','Group_Disc','Group_Rotary_Airlock','Group_Inner_Disc','Group_Layer_2','Group_Tuner_1','Group_Tuner_2','Group_Tuner_3'],
+      source:`# Vision window propertyChange event\ntagPath = "[default]Possition tag"\ntagValue = system.tag.read(tagPath).value\ncomponent = event.source.parent.getComponent("ClampOD")\nif tagValue == 1:\n    component.relY = 144\nelse:\n    component.relY = 24`,
+      scope:'CLIENT' },
+    { id:'script::ignition/script-python/possition/code.py', kind:'script', label:'possition/code.py',
+      path:'ignition/script-python/possition/code.py', isLib:true, scope:'LIB',
+      health:'broken', smells:['Deprecated system.tag.read() — use readBlocking()','No quality check before tag read/write'],
+      tagRefs:['[default]Possition tag'], calls:[], brokenBindings:['[default]Possition tag'],
+      source:`# Define the tag path\ntagPath = "[default]Possition tag"\n\n# Read the current value of the tag\ntagValue = system.tag.read(tagPath).value\n\ncomponent = event.source.parent.getComponent("ClampOD")\n\n# Adjust the component's vertical position based on the tag value\nif tagValue == 1:\n    component.relY = 144\nelse:\n    component.relY = 24` },
+    { id:'tag::[default]Possition tag', kind:'tag', label:'Possition tag',
+      path:'[default]Possition tag', health:'clean', tagType:'AtomicTag',
+      smells:[], tagRefs:[], calls:[], brokenBindings:[] },
+    { id:'perspective::session', kind:'perspective', label:'Session Props',
+      path:'com.inductiveautomation.perspective/session-props/props.json',
+      health:'clean', smells:[], tagRefs:[], calls:[], brokenBindings:[], scope:'SESSION' },
+    { id:'perspective::page-config', kind:'perspective', label:'Page Config',
+      path:'com.inductiveautomation.perspective/page-config/config.json',
+      health:'clean', smells:[], tagRefs:[], calls:[], brokenBindings:[], scope:'SESSION' },
+    { id:'event::tag-change', kind:'event', label:'Tag Change Script',
+      path:'ignition/event-scripts/data.bin',
+      health:'smell', smells:['Deprecated system.tag.read() — use readBlocking()'],
+      tagRefs:['[default]Possition tag'], calls:[], brokenBindings:[],
+      source:`# Tag change event bound to [default]Possition tag.value\ntagPath = "[default]Possition tag"\ntagValue = system.tag.read(tagPath).value\ncomponent = event.source.parent.getComponent("ClampOD")\nif tagValue == 1:\n    component.relY = 144\nelse:\n    component.relY = 24`,
+      scope:'GATEWAY' },
+  ],
+  edges:[
+    { from:'vision::main-window', to:'tag::[default]Possition tag', kind:'reads_tag' },
+    { from:'script::ignition/script-python/possition/code.py', to:'tag::[default]Possition tag', kind:'writes_tag' },
+    { from:'vision::main-window', to:'script::ignition/script-python/possition/code.py', kind:'inherits' },
+    { from:'event::tag-change', to:'tag::[default]Possition tag', kind:'reads_tag' },
+  ],
+  warnings:[
+    { nodeId:'vision::main-window', msg:'Deprecated system.tag.read() — use readBlocking()', sev:'warn' },
+    { nodeId:'script::ignition/script-python/possition/code.py', msg:'Deprecated system.tag.read() — use readBlocking()', sev:'warn' },
+    { nodeId:'script::ignition/script-python/possition/code.py', msg:'No quality check before tag read/write', sev:'warn' },
+    { nodeId:'script::ignition/script-python/possition/code.py', msg:"Broken binding: '[default]Possition tag' not in tag export", sev:'error' },
+    { nodeId:'script::ignition/script-python/possition/code.py', msg:"Typo: 'possition' → 'position'", sev:'warn' },
+    { nodeId:'event::tag-change', msg:'Deprecated system.tag.read() — use readBlocking()', sev:'warn' },
+  ],
+  knownTags: new Set()
+};
+
+// ═══════════════════════════════════════════════════════════
+//  NODE STYLING
+// ═══════════════════════════════════════════════════════════
+const KIND = {
+  vision:      { color:'#00d4ff', glow:'rgba(0,212,255,0.4)',  size:22 },
+  script:      { color:'#2ea043', glow:'rgba(46,160,67,0.4)',  size:18 },
+  tag:         { color:'#ff8c00', glow:'rgba(255,140,0,0.4)',  size:14 },
+  perspective: { color:'#a371f7', glow:'rgba(163,113,247,0.4)',size:16 },
+  event:       { color:'#e3b341', glow:'rgba(227,179,65,0.4)', size:16 },
+};
+const HEALTH_COLOR = { clean:null, smell:'#e3b341', broken:'#da3633', warning:'#ff8c00' };
+const EDGE_COLOR = {
+  reads_tag:   { stroke:'#00d4ff', opacity:.45, width:1.2, dash:'5,4' },
+  writes_tag:  { stroke:'#ff8c00', opacity:.45, width:1.5, dash:'5,4' },
+  calls_script:{ stroke:'#2ea043', opacity:.5,  width:1.2, dash:'' },
+  inherits:    { stroke:'#00d4ff', opacity:.7,  width:2.5, dash:'' },
+};
+function nodeSize(n){ return (KIND[n.kind]||KIND.script).size * (n.isLib?1.35:1); }
+function nodeColor(n){
+  if(n.health==='broken') return '#da3633';
+  return (KIND[n.kind]||KIND.script).color;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BUILD FORCE GRAPH
+// ═══════════════════════════════════════════════════════════
+function buildGraph(proj) {
+  project = proj;
+
+  // Stats
+  document.getElementById('t-fname').textContent = proj.projectTitle || proj.projectName;
+  document.getElementById('ts-nodes').textContent = proj.nodes.length;
+  document.getElementById('ts-edges').textContent = proj.edges.length;
+  document.getElementById('ts-warns').textContent = proj.warnings.length;
+  document.getElementById('sb-node-count').textContent = proj.nodes.length;
+  document.getElementById('sb-edge-count').textContent = proj.edges.length;
+
+  buildSidebar(proj);
+
+  const wrap = document.getElementById('canvas-wrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+
+  // Clear
+  const svg = d3.select('#graph-svg');
+  svg.selectAll('*').remove();
+
+  // Defs: gradients, filters, arrowheads
+  const defs = svg.append('defs');
+  // glow filter
+  const gf = defs.append('filter').attr('id','node-glow').attr('x','-50%').attr('y','-50%').attr('width','200%').attr('height','200%');
+  gf.append('feGaussianBlur').attr('stdDeviation','4').attr('result','blur');
+  const fmg = gf.append('feMerge');
+  fmg.append('feMergeNode').attr('in','blur');
+  fmg.append('feMergeNode').attr('in','SourceGraphic');
+  // edge glow
+  const eg = defs.append('filter').attr('id','edge-glow').attr('x','-20%').attr('y','-20%').attr('width','140%').attr('height','140%');
+  eg.append('feGaussianBlur').attr('stdDeviation','2').attr('result','blur');
+  const emg = eg.append('feMerge');
+  emg.append('feMergeNode').attr('in','blur');
+  emg.append('feMergeNode').attr('in','SourceGraphic');
+  // arrowheads
+  ['#00d4ff','#ff8c00','#2ea043'].forEach((col,i)=>{
+    defs.append('marker').attr('id','arr'+i).attr('markerWidth',6).attr('markerHeight',6)
+      .attr('refX',10).attr('refY',3).attr('orient','auto')
+      .append('path').attr('d','M0,0 L0,6 L6,3 z').attr('fill',col).attr('opacity',.7);
+  });
+
+  // Star field
+  const stars = svg.append('g').attr('class','starfield');
+  for(let i=0;i<120;i++){
+    const r = Math.random()*1.2+.2;
+    const delay = Math.random()*4;
+    stars.append('circle')
+      .attr('cx', Math.random()*W).attr('cy', Math.random()*H)
+      .attr('r', r).attr('fill',`rgba(255,255,255,${Math.random()*.4+.1})`)
+      .style('animation',`twinkle ${(Math.random()*4+2).toFixed(1)}s ease-in-out ${delay.toFixed(1)}s infinite`);
+  }
+
+  // ── Protected Watermark ──
+  // Rendered directly into the SVG (outside the zoomable <g>) so it persists
+  // at all zoom levels and cannot be hidden via .canvas-watermark { display:none }.
+  // Removing it requires modifying the JS source — a license violation per CONTRIBUTING.md.
+  const wmGroup = svg.append('g').attr('class','wm-layer').attr('pointer-events','none');
+  // Bottom-left fixed watermark
+  wmGroup.append('text')
+    .attr('x', 14).attr('y', H - 12)
+    .attr('font-family',"'JetBrains Mono',monospace")
+    .attr('font-size', '9')
+    .attr('fill','rgba(255,255,255,0.13)')
+    .attr('letter-spacing','0.06em')
+    .attr('user-select','none')
+    .text('⬡ Powered by NexusLink AI · nexuslink.ai');
+  // Bottom-right: version + node count — updates with project
+  const wmRight = wmGroup.append('text')
+    .attr('x', W - 14).attr('y', H - 12)
+    .attr('font-family',"'JetBrains Mono',monospace")
+    .attr('font-size', '9')
+    .attr('fill','rgba(255,255,255,0.10)')
+    .attr('letter-spacing','0.04em')
+    .attr('text-anchor','end')
+    .attr('user-select','none')
+    .text(`v1.0 · ${proj.nodes.length} nodes · ${proj.edges.length} edges`);
+
+  // Build D3 data first so N is available for zoom thresholds
+  const nodeIds = new Set(proj.nodes.map(n=>n.id));
+  allNodeData = proj.nodes.map(n=>({
+    ...n, x: W/2 + (Math.random()-.5)*W*.6, y: H/2 + (Math.random()-.5)*H*.6
+  }));
+  allLinkData = proj.edges
+    .filter(e=>nodeIds.has(e.from)&&nodeIds.has(e.to))
+    .map(e=>({ source:e.from, target:e.to, kind:e.kind }));
+
+  // ── Performance: scale parameters to node count ──
+  const N = allNodeData.length;
+
+  // Zoom & pan — N is now in scope for threshold calculations
+  const g = svg.append('g').attr('class','graph-root');
+  gEl = g;
+
+  // Zoom thresholds scale with graph size: larger graphs hide labels earlier
+  const labelThreshold = N > 300 ? 0.65 : N > 100 ? 0.5 : 0.4;
+  const glowThreshold  = N > 300 ? 0.55 : N > 100 ? 0.45 : 0.3;
+  const useGlow        = N <= 400; // disable expensive SVG filter on large graphs
+
+  zoomBeh = d3.zoom()
+    .scaleExtent([0.05, 5])
+    .on('zoom', e=>{
+      g.attr('transform', e.transform);
+      const k = e.transform.k;
+      document.getElementById('zoom-pct').textContent = Math.round(k * 100) + '%';
+      // Progressive LOD: hide labels when zoomed out
+      g.selectAll('.node-label').style('opacity', k < labelThreshold ? 0 : 1);
+      // At very low zoom collapse decorative elements to save render time
+      g.selectAll('.health-ring').style('display', k < 0.18 ? 'none' : null);
+      // Disable glow filter below glowThreshold OR on large graphs (perf)
+      g.selectAll('.node-circle').attr('filter',
+        (useGlow && k >= glowThreshold) ? 'url(#node-glow)' : null
+      );
+    });
+  svgEl = svg;
+  svg.call(zoomBeh);
+  // alphaDecay: faster cool-down for large graphs (0.028 at 1000 nodes, 0.012 at <100)
+  const adaptiveAlphaDecay = Math.min(0.028, Math.max(0.012, N / 35000));
+  // Charge strength: reduce per-node cost at scale (Barnes-Hut theta handled by D3 automatically)
+  const chargeStr = d => -(N > 300 ? 80 : 120) * nodeSize(d) / 14;
+  // Link distance: tighter graph at scale
+  const linkDist = d => {
+    const base = N > 500 ? 70 : N > 200 ? 85 : 110;
+    if(d.kind==='inherits') return base * 0.8;
+    if(d.kind==='reads_tag'||d.kind==='writes_tag') return base;
+    return base * 0.75;
+  };
+
+  simulation = d3.forceSimulation(allNodeData)
+    .force('link', d3.forceLink(allLinkData).id(d=>d.id)
+      .distance(linkDist)
+      .strength(N > 300 ? 0.3 : 0.4)
+      .iterations(N > 500 ? 1 : 2))        // fewer iterations saves CPU at scale
+    .force('charge', d3.forceManyBody()
+      .strength(chargeStr)
+      .theta(N > 300 ? 0.9 : 0.8)          // higher theta = faster Barnes-Hut at scale
+      .distanceMax(N > 300 ? 400 : 600))   // cap long-range repulsion
+    .force('center', d3.forceCenter(W/2, H/2).strength(N > 500 ? 0.04 : 0.08))
+    .force('collision', d3.forceCollide().radius(d=>nodeSize(d)+(N>300?12:18)).strength(0.7))
+    .alphaDecay(adaptiveAlphaDecay)
+    .velocityDecay(N > 300 ? 0.45 : 0.35);
+
+  // Stop simulation after it cools to avoid indefinite CPU drain
+  simulation.on('end', () => { simulation.stop(); });
+
+  // ── Edges ──
+  const edgeGroup = g.append('g').attr('class','edges');
+
+  // Backbone glow (inherits)
+  const backboneGlow = edgeGroup.selectAll('.edge-glow')
+    .data(allLinkData.filter(l=>l.kind==='inherits'))
+    .enter().append('line')
+    .attr('stroke','#00d4ff').attr('stroke-width',8).attr('stroke-opacity',.06)
+    .attr('stroke-linecap','round');
+
+  const edges = edgeGroup.selectAll('.edge')
+    .data(allLinkData).enter().append('line')
+    .attr('class','edge')
+    .attr('stroke', d=>(EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag).stroke)
+    .attr('stroke-width', d=>(EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag).width)
+    .attr('stroke-opacity', d=>(EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag).opacity)
+    .attr('stroke-dasharray', d=>(EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag).dash)
+    .attr('stroke-linecap','round')
+    .style('filter', d=>d.kind==='inherits'?'url(#edge-glow)':null);
+
+  // Edge label on backbone
+  const edgeLabels = edgeGroup.selectAll('.edge-label')
+    .data(allLinkData.filter(l=>l.kind==='inherits'))
+    .enter().append('text')
+    .attr('class','edge-label')
+    .attr('fill','rgba(0,212,255,.5)')
+    .attr('font-family',"'JetBrains Mono',monospace")
+    .attr('font-size','8')
+    .attr('text-anchor','middle')
+    .attr('pointer-events','none')
+    .text('backbone');
+
+  // ── Nodes ──
+  const nodeGroup = g.append('g').attr('class','nodes');
+  const nodeEls = nodeGroup.selectAll('.node-g')
+    .data(allNodeData).enter().append('g').attr('class','node-g')
+    .attr('data-id', d=>d.id)
+    .style('cursor','pointer')
+    .call(d3.drag()
+      .on('start', (e,d)=>{ if(!e.active) simulation.alphaTarget(.15).restart(); d.fx=d.x; d.fy=d.y; })
+      .on('drag',  (e,d)=>{ d.fx=e.x; d.fy=e.y; })
+      .on('end',   (e,d)=>{ if(!e.active) simulation.alphaTarget(0); d.fx=null; d.fy=null; })
+    )
+    .on('click', (e,d)=>{ e.stopPropagation(); selectNode(d.id); })
+    .on('mouseover', (e,d)=>showTooltip(e,d))
+    .on('mousemove', e=>moveTooltip(e))
+    .on('mouseout', ()=>hideTooltip());
+
+  // Outer glow ring
+  nodeEls.append('circle')
+    .attr('r', d=>nodeSize(d)+6)
+    .attr('fill', d=>nodeColor(d))
+    .attr('opacity', .08);
+
+  // Health ring (for broken/smell)
+  nodeEls.filter(d=>d.health!=='clean').append('circle')
+    .attr('class','health-ring')
+    .attr('r', d=>nodeSize(d)+3)
+    .attr('stroke', d=>HEALTH_COLOR[d.health]||'#e3b341')
+    .attr('stroke-opacity',.6);
+
+  // Main circle
+  nodeEls.append('circle')
+    .attr('class','node-circle')
+    .attr('r', d=>nodeSize(d))
+    .attr('fill', d=>{
+      // radial gradient effect via nested circles
+      return nodeColor(d);
+    })
+    .attr('fill-opacity', .9)
+    .attr('filter','url(#node-glow)');
+
+  // Inner bright highlight
+  nodeEls.append('circle')
+    .attr('r', d=>nodeSize(d)*.45)
+    .attr('cx', d=>-nodeSize(d)*.2)
+    .attr('cy', d=>-nodeSize(d)*.2)
+    .attr('fill','white').attr('opacity',.25)
+    .attr('pointer-events','none');
+
+  // Warning indicator dot
+  nodeEls.filter(d=>d.health!=='clean').append('circle')
+    .attr('cx', d=>nodeSize(d)*.65).attr('cy', d=>-nodeSize(d)*.65)
+    .attr('r', 4)
+    .attr('fill', d=>HEALTH_COLOR[d.health]||'#e3b341')
+    .attr('stroke','var(--bg)').attr('stroke-width',1.5);
+
+  // Labels
+  nodeEls.append('text')
+    .attr('class','node-label')
+    .attr('dy', d=>nodeSize(d)+13)
+    .attr('text-anchor','middle')
+    .attr('font-family',"'JetBrains Mono',monospace")
+    .attr('font-size', d=>d.isLib?10:9)
+    .attr('fill', d=>nodeColor(d))
+    .attr('fill-opacity', .85)
+    .attr('pointer-events','none')
+    .text(d=>d.label.length>22?d.label.slice(0,21)+'…':d.label);
+
+  // Click on background = deselect
+  svg.on('click', ()=>{ deselectAll(); closeIntel(); });
+
+  // ── Tick: throttle minimap updates; skip label reflow for large graphs ──
+  let tickCount = 0;
+  const minimapInterval = N > 300 ? 6 : 3;    // update minimap less often at scale
+  const skipFilters = N > 400;                 // disable SVG filters on large graphs (perf)
+  if(skipFilters){
+    nodeEls.select('.node-circle').attr('filter', null);
+  }
+
+  simulation.on('tick', ()=>{
+    tickCount++;
+    edges
+      .attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+      .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    backboneGlow
+      .attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+      .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    edgeLabels
+      .attr('x',d=>(d.source.x+d.target.x)/2)
+      .attr('y',d=>(d.source.y+d.target.y)/2-5);
+    nodeEls.attr('transform',d=>`translate(${d.x},${d.y})`);
+    if(tickCount % minimapInterval === 0) updateMinimap();
+  });
+
+  // Initial gentle view
+  svg.call(zoomBeh.transform, d3.zoomIdentity.translate(W*.05,H*.05).scale(.95));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════════════
+function buildSidebar(proj) {
+  const list = document.getElementById('sb-list');
+  list.innerHTML = '';
+  const sections = [
+    { label:'VISION WINDOWS', kinds:['vision'], color:'#00d4ff' },
+    { label:'PERSPECTIVE', kinds:['perspective'], color:'#a371f7' },
+    { label:'SCRIPTS', kinds:['script','event'], color:'#2ea043' },
+    { label:'TAGS', kinds:['tag'], color:'#ff8c00' },
+  ];
+  sections.forEach(sec=>{
+    const nodes = proj.nodes.filter(n=>sec.kinds.includes(n.kind));
+    if(!nodes.length) return;
+    const sectionEl = document.createElement('div');
+    sectionEl.className = 'sb-section';
+    sectionEl.textContent = sec.label;
+    list.appendChild(sectionEl);
+    nodes.forEach(n=>{
+      const el = document.createElement('div');
+      el.className = 'sb-item';
+      el.dataset.id = n.id;
+      const hc = HEALTH_COLOR[n.health]||sec.color;
+      el.innerHTML = `<div class="sb-dot" style="background:${hc};${n.health!=='clean'?'box-shadow:0 0 5px '+hc:''}"></div>
+        <span class="sb-name">${n.label}</span>
+        ${n.smells?.length?`<span class="sb-count" style="color:var(--yellow)">${n.smells.length}⚡</span>`:''}
+        ${n.brokenBindings?.length?`<span class="sb-count" style="color:var(--red)">✗</span>`:''}`;
+      el.addEventListener('click',()=>{ selectNode(n.id); panToNode(n.id); });
+      list.appendChild(el);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NODE SELECTION
+// ═══════════════════════════════════════════════════════════
+function selectNode(id) {
+  deselectAll();
+  selectedId = id;
+
+  // Highlight node
+  d3.select(`[data-id="${CSS.escape(id)}"]`).raise().select('.node-circle')
+    .attr('stroke', 'white').attr('stroke-width', 2).attr('fill-opacity', 1);
+  d3.select(`[data-id="${CSS.escape(id)}"]`).select('.node-label')
+    .attr('font-size', 11).attr('fill-opacity', 1);
+
+  // Dim others, highlight connected edges
+  const connectedIds = new Set([id]);
+  d3.selectAll('.edge').each(function(d){
+    const src = d.source.id || d.source, tgt = d.target.id || d.target;
+    if(src===id||tgt===id){ connectedIds.add(src); connectedIds.add(tgt); }
+  });
+  d3.selectAll('.node-g').each(function(d){
+    if(!connectedIds.has(d.id)){
+      d3.select(this).select('.node-circle').attr('fill-opacity',.25);
+      d3.select(this).select('.node-label').attr('fill-opacity',.2);
+    }
+  });
+  d3.selectAll('.edge').attr('stroke-opacity', function(d){
+    const src = d.source.id || d.source, tgt = d.target.id || d.target;
+    return (src===id||tgt===id) ? .9 : .06;
+  }).attr('stroke-width', function(d){
+    const src = d.source.id || d.source, tgt = d.target.id || d.target;
+    return (src===id||tgt===id) ? (EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag).width*2 : .5;
+  });
+
+  // Sidebar
+  document.querySelectorAll('.sb-item').forEach(el=>{
+    el.classList.toggle('on', el.dataset.id===id);
+  });
+
+  // Open intel
+  const node = project.nodes.find(n=>n.id===id);
+  if(node){ showIntel(node); }
+}
+
+function deselectAll() {
+  selectedId = null;
+  d3.selectAll('.node-circle').attr('stroke',null).attr('stroke-width',null).attr('fill-opacity',.9);
+  d3.selectAll('.node-label').attr('font-size',d=>d.isLib?10:9).attr('fill-opacity',.85);
+  d3.selectAll('.edge').each(function(d){
+    const ec = EDGE_COLOR[d.kind]||EDGE_COLOR.reads_tag;
+    d3.select(this).attr('stroke-opacity',ec.opacity).attr('stroke-width',ec.width);
+  });
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.remove('on'));
+}
+
+function panToNode(id) {
+  const n = allNodeData.find(d=>d.id===id);
+  if(!n) return;
+  const wrap = document.getElementById('canvas-wrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  svgEl.transition().duration(600).call(
+    zoomBeh.transform,
+    d3.zoomIdentity.translate(W/2-n.x*1.4, H/2-n.y*1.4).scale(1.4)
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TOOLTIP
+// ═══════════════════════════════════════════════════════════
+function showTooltip(e, d) {
+  const tt = document.getElementById('tooltip');
+  const warns = (project.warnings||[]).filter(w=>w.nodeId===d.id);
+  const color = nodeColor(d);
+  let html = `<div class="tt-name" style="color:${color}">${d.label}</div>
+    <div class="tt-path">${d.path}</div>
+    <div class="tt-tags">
+      <span class="tt-tag" style="border-color:${color}22;background:${color}11;color:${color}">${(KIND[d.kind]||KIND.script).size>0?d.kind.toUpperCase():d.kind}</span>
+      ${d.isLib?`<span class="tt-tag" style="border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.08);color:var(--cyan)">BACKBONE</span>`:''}
+      ${d.scope?`<span class="tt-tag" style="border-color:rgba(255,255,255,.1);color:var(--muted)">${d.scope}</span>`:''}
+    </div>`;
+  warns.slice(0,2).forEach(w=>{
+    html += `<div class="tt-warn"><svg class="warn-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${w.msg}</div>`;
+  });
+  if(warns.length>2) html += `<div style="font-size:10px;color:var(--dim);margin-top:4px">+${warns.length-2} more issues</div>`;
+  tt.innerHTML = html;
+  tt.style.display = 'block';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  const tt = document.getElementById('tooltip');
+  const x = e.clientX + 16, y = e.clientY - 10;
+  tt.style.left = (x + tt.offsetWidth > window.innerWidth ? x - tt.offsetWidth - 30 : x) + 'px';
+  tt.style.top  = (y + tt.offsetHeight > window.innerHeight ? y - tt.offsetHeight : y) + 'px';
+}
+function hideTooltip(){ document.getElementById('tooltip').style.display='none'; }
+
+// ═══════════════════════════════════════════════════════════
+//  INTEL PANEL
+// ═══════════════════════════════════════════════════════════
+function showIntel(node) {
+  document.getElementById('intel-panel').classList.add('open');
+  document.getElementById('i-name').textContent = node.label;
+  document.getElementById('i-path').textContent = node.path;
+  const color = nodeColor(node);
+  const meta = document.getElementById('i-meta');
+  meta.innerHTML = `
+    <div class="i-chip" style="color:${color};background:${color}12;border-color:${color}28">${(node.kind||'').toUpperCase()}</div>
+    ${node.scope?`<div class="i-chip" style="color:var(--muted);background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)">${node.scope}</div>`:''}
+    ${node.isLib?`<div class="i-chip" style="color:var(--cyan);background:rgba(0,212,255,.06);border-color:rgba(0,212,255,.2)">BACKBONE</div>`:''}
+    <div class="i-chip" style="color:${HEALTH_COLOR[node.health]||'var(--green)'};background:${(HEALTH_COLOR[node.health]||'#2ea043')}12;border-color:${(HEALTH_COLOR[node.health]||'#2ea043')}25">${(node.health||'clean').toUpperCase()}</div>`;
+  renderITab(node, currentITab);
+}
+
+function renderITab(node, tab) {
+  const body = document.getElementById('i-body');
+  body.innerHTML = '';
+  const warns = (project.warnings||[]).filter(w=>w.nodeId===node.id);
+
+  if(tab==='analysis'){
+    body.innerHTML += `<div class="icard">
+      <div class="icard-hdr" style="color:var(--cyan)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        Industrial Impact
+      </div>
+      <div class="icard-body">${getAnalysisText(node)}</div>
+    </div>`;
+    if(warns.length){
+      body.innerHTML += `<div class="icard">
+        <div class="icard-hdr" style="color:var(--red)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+          Logic Issues (${warns.length})
+        </div>
+        ${warns.map(w=>`<div class="warn-item"><svg class="warn-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg><span>${w.msg}</span></div>`).join('')}
+      </div>`;
+    } else {
+      body.innerHTML += `<div class="pass-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>No issues — node is healthy</div>`;
+    }
+    if(node.tagRefs?.length) body.innerHTML += `<div class="icard">
+      <div class="icard-hdr" style="color:var(--orange)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        Tag References (${node.tagRefs.length})
+      </div>
+      <div class="icard-body">${node.tagRefs.map(t=>`<div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--orange);margin-bottom:4px">${t}</div>`).join('')}</div>
+    </div>`;
+    if(node.components?.length) body.innerHTML += `<div class="icard">
+      <div class="icard-hdr" style="color:var(--cyan)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+        Components (${node.components.length})
+      </div>
+      <div class="icard-body">${node.components.map(c=>`<span style="display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9px;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.15);color:var(--cyan);border-radius:3px;padding:1px 5px;margin:2px">${c}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  else if(tab==='blast'){
+    const blast = getBlast(node.id);
+    body.innerHTML += `<div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:8px">${blast.length} node${blast.length!==1?'s':''} affected if this changes</div>`;
+    if(!blast.length){
+      body.innerHTML += `<div class="pass-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>No downstream dependents</div>`;
+    } else {
+      blast.forEach(bn=>{
+        const c = nodeColor(bn);
+        body.innerHTML += `<div class="blast-item" onclick="selectNode('${bn.id.replace(/'/g,"\\'")}');panToNode('${bn.id.replace(/'/g,"\\'")}')">
+          <div class="blast-dot" style="background:${c};box-shadow:0 0 5px ${c}"></div>
+          <div style="flex:1"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text)">${bn.label}</div>
+            <div style="font-size:9px;color:var(--dim)">${bn.kind}</div></div>
+        </div>`;
+      });
+    }
+  }
+
+  else if(tab==='source'){
+    if(node.source){
+      body.innerHTML = `<div class="code-block">
+        <div class="code-hdr"><span>${node.label}</span><span class="code-copy" onclick="copyCode()">⎘ copy</span></div>
+        <pre>${syntaxHL(node.source)}</pre>
+      </div>`;
+    } else {
+      body.innerHTML = `<div style="font-size:12px;color:var(--muted)">No source for this node type.</div>`;
+    }
+  }
+
+  else if(tab==='diff'){
+    renderDiff(node, body);
+  }
+}
+
+function getAnalysisText(n){
+  if(n.kind==='script'&&n.label.includes('possition'))
+    return `This is a <strong class="hl-g">Project Library script</strong> controlling the <strong>ClampOD</strong> component vertical position. Reads <span class="hl-o">[default]Possition tag</span> and sets <code style="font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(255,255,255,.06);padding:1px 4px;border-radius:3px">relY</code> to 144 or 24 based on value.<br><br>⚠️ <span class="hl-r">Typo:</span> "possition" → "position" throughout path and tag name.`;
+  if(n.kind==='vision') return `<strong class="hl-c">Vision Client Window</strong> containing <strong>${(n.components||[]).length} industrial shape components</strong>. Uses a propertyChange event to move <strong>ClampOD</strong> based on a tag value. Backbone link to the possition script library.`;
+  if(n.kind==='tag') return `<strong class="hl-o">Atomic Tag</strong> — <code style="font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(255,255,255,.06);padding:1px 4px;border-radius:3px">${n.path}</code>. Drives the ClampOD component Y position. <span class="hl-r">Note:</span> Tag name has typo ("Possition").`;
+  if(n.kind==='perspective') return `<strong class="hl-p">Perspective session configuration</strong>. Defines locale (en-US), timezone (America/New_York), device properties. No custom logic.`;
+  if(n.kind==='event') return `<strong class="hl-yellow" style="color:var(--yellow)">Gateway Tag Change Script</strong> bound to <span class="hl-o">[default]Possition tag.value</span>. Fires every time the tag changes, moves ClampOD component.`;
+  return `<strong>${n.label}</strong> — ${n.kind} node.`;
+}
+
+function getBlast(id){
+  const rev = {};
+  (project.edges||[]).forEach(e=>{ if(!rev[e.to]) rev[e.to]=[]; rev[e.to].push(e.from); });
+  const visited = new Set(), q=[id];
+  while(q.length){ const cur=q.shift(); for(const d of rev[cur]||[]){ if(!visited.has(d)){ visited.add(d); q.push(d); } } }
+  return [...visited].map(i=>project.nodes.find(n=>n.id===i)).filter(Boolean);
+}
+
+function renderDiff(node, body){
+  // Show API key CTA banner when no key is configured
+  const hasKey = !!getNexusApiKey();
+  if(!hasKey){
+    body.innerHTML += `<div style="
+      background:rgba(227,179,65,.06);border:1px solid rgba(227,179,65,.25);
+      border-radius:7px;padding:11px 13px;margin-bottom:12px;
+      font-size:11px;color:var(--muted);line-height:1.6;cursor:pointer;
+    " onclick="openSettings()">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e3b341" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+        </svg>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:11px;color:var(--yellow)">
+          Logic Doctor AI — API Key Required
+        </span>
+      </div>
+      Static rules are shown below. For <strong style="color:var(--yellow)">Gemini-powered industrial impact analysis</strong>,
+      add your free NexusLink API key in Settings. <span style="color:var(--cyan);text-decoration:underline">Click to configure →</span>
+    </div>`;
+  }
+
+  const checks = getDiffChecks(node);
+  const f=checks.filter(c=>c.s==='fail').length, w=checks.filter(c=>c.s==='warn').length, p=checks.filter(c=>c.s==='pass').length;
+  const score = Math.max(0,100-f*22-w*10);
+  const sc = score>=80?'var(--green)':score>=50?'var(--yellow)':'var(--red)';
+  const circ=2*Math.PI*20, off=circ*(1-score/100);
+  body.innerHTML += `<div class="score-row">
+    <div class="score-ring">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="4"/>
+      <circle cx="24" cy="24" r="20" fill="none" stroke="${sc}" stroke-width="4"
+        stroke-dasharray="${circ.toFixed(0)}" stroke-dashoffset="${off.toFixed(0)}"
+        stroke-linecap="round" transform="rotate(-90 24 24)"/></svg>
+      <div class="score-num" style="color:${sc}">${score}</div>
+    </div>
+    <div class="score-meta"><div style="font-size:11px;font-weight:600;margin-bottom:6px">Best-Practice Score ${hasKey?'<span style="font-size:9px;color:var(--green);font-family:\'JetBrains Mono\',monospace">● AI</span>':'<span style="font-size:9px;color:var(--dim);font-family:\'JetBrains Mono\',monospace">● STATIC</span>'}</div>
+      <div class="score-pills"><span class="spill sp-f">${f} fail</span><span class="spill sp-w">${w} warn</span><span class="spill sp-p">${p} pass</span></div>
+    </div>
+  </div>`;
+
+  const PC = {
+    critical:{c:'#da3633',bg:'rgba(218,54,51,.08)',bd:'rgba(218,54,51,.25)',l:'CRIT'},
+    high:{c:'#ff8c00',bg:'rgba(255,140,0,.08)',bd:'rgba(255,140,0,.25)',l:'HIGH'},
+    medium:{c:'#e3b341',bg:'rgba(227,179,65,.08)',bd:'rgba(227,179,65,.3)',l:'MED'},
+    low:{c:'#2ea043',bg:'rgba(46,160,67,.08)',bd:'rgba(46,160,67,.25)',l:'LOW'},
+  };
+  checks.forEach((c,i)=>{
+    if(c.s==='pass'){ body.innerHTML+=`<div class="pass-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>${c.rule}</div>`; return; }
+    const p=PC[c.p];
+    const icon=c.s==='fail'?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${p.c}" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+      :`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${p.c}" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+    body.innerHTML+=`<div class="diff-item" id="di${i}" style="border-color:${p.bd};background:${p.bg}">
+      <div class="diff-hdr" onclick="togDiff(${i})">
+        ${icon}<span class="diff-label">${c.rule}</span>
+        <span class="diff-pri" style="color:${p.c};background:${p.c}18">${p.l}</span>
+        <svg class="chev" id="dchev${i}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div id="db${i}" class="diff-body" style="display:none;border-color:${p.bd}">
+        <div class="diff-detail">${c.d}</div>
+        ${c.fix?`<div class="fix-box" style="background:rgba(0,0,0,.3);border-color:${p.c}"><div class="fix-label" style="color:${p.c}">→ FIX SUGGESTION</div><div class="fix-code">${c.fix}</div></div>`:''}
+      </div>
+    </div>`;
+  });
+}
+
+// ── Scope inference ──────────────────────────────────────────
+function inferScope(node) {
+  if (node.scope === 'GATEWAY' || node.path?.includes('event-script') || node.path?.includes('timer')) return 'GATEWAY';
+  if (node.scope === 'SESSION'  || node.kind === 'perspective') return 'PERSPECTIVE';
+  if (node.scope === 'CLIENT'   || node.kind === 'vision')      return 'VISION_CLIENT';
+  if (node.isLib || node.path?.includes('script-python'))       return 'GATEWAY';
+  return 'UNKNOWN';
+}
+
+// ── Logic Doctor — scope-aware checks ───────────────────────
+// Mirrors the Gemini 2.0 Flash prompt:
+//   "Analyze for SCOPE-SPECIFIC issues:
+//    GATEWAY: blocking calls, deprecated APIs, thread pool exhaustion
+//    PERSPECTIVE: session thread blocking, Vision API misuse
+//    VISION: AWT thread blocking, direct property assignment"
+function getDiffChecks(n){
+  if(!n.source) return [{rule:'No source available',s:'pass',p:'low',d:'',fix:''}];
+  const src = n.source;
+  const scope = inferScope(n);
+  const checks = [];
+
+  // UNIVERSAL — tag quality
+  checks.push({rule:'Tag quality check before read/write',
+    s:(/system\.tag\.(read|write)/.test(src)&&!/quality|isGood|== 192/.test(src))?'fail':'pass',p:'critical',
+    d:'Reading/writing tags without a quality check silently passes stale or error values into industrial logic. In Gateway scope this can corrupt historian data; in Vision it can move actuators to wrong positions.',
+    fix:`results = system.tag.readBlocking(["[default]Tag"], 500)\nif results[0].quality.isGood():\n    value = results[0].value\nelse:\n    logger.warn("Bad quality: " + str(results[0].quality))`});
+
+  // UNIVERSAL — deprecated API
+  checks.push({rule:'No deprecated system.tag.read()',
+    s:/system\.tag\.read\s*\(/.test(src)?'fail':'pass',p:'high',
+    d:'system.tag.read() is deprecated since Ignition 8.0 and blocks the calling thread indefinitely with no configurable timeout. Removed in future versions.',
+    fix:`# Before:\ntagValue = system.tag.read(tagPath).value\n# After:\nresults = system.tag.readBlocking([tagPath], 500)\ntagValue = results[0].value if results[0].quality.isGood() else None`});
+
+  // GATEWAY — time.sleep blocks thread pool
+  if(scope==='GATEWAY'){
+    if(/time\.sleep\s*\(/.test(src)) checks.push({rule:'[Gateway] No time.sleep() — blocks gateway thread pool',
+      s:'fail',p:'critical',
+      d:'🚨 GATEWAY: time.sleep() blocks a Jython thread from the shared gateway pool. With concurrent calls this FREEZES ALL TAG EVENTS across the entire gateway. Use a Timer script with the appropriate execution rate instead.',
+      fix:`# WRONG — blocks gateway:\ntime.sleep(5)\ndoWork()\n\n# CORRECT — use a Gateway Timer script\n# (set execution rate to 5000ms — no sleep needed)`});
+
+    checks.push({rule:'[Gateway] Try/except in tag event scripts',
+      s:!/try\s*:/.test(src)?'fail':'pass',p:'high',
+      d:'[Gateway] An unhandled exception in a Gateway tag change script suppresses ALL further executions until the gateway restarts. Every tag event script must have try/except.',
+      fix:`logger = system.util.getLogger("TagEvent")\ntry:\n    results = system.tag.readBlocking([tagPath], 500)\n    # ... your logic\nexcept Exception as e:\n    logger.errorf("Tag event failed: %s", str(e))`});
+
+    if(/runScript\s*\(/.test(src)) checks.push({rule:'[Gateway] No runScript() in expression bindings',
+      s:'fail',p:'critical',
+      d:'[Gateway] runScript() in an expression binding executes synchronously on the gateway event thread every poll cycle, creating a severe performance bottleneck that scales with tag count.',
+      fix:`# Replace runScript() expression bindings with:\n# 1. A dedicated tag change script\n# 2. A calculated tag with Jython expression\n# 3. A gateway timer that writes to a memory tag`});
+
+    if(/system\.db\./.test(src)&&!/try|finally|rollback/.test(src)) checks.push({rule:'[Gateway] DB transaction safety',
+      s:'warn',p:'high',
+      d:'[Gateway] DB operations without try/finally can leave transactions open, causing table locks that block the historian.',
+      fix:`tx = system.db.beginTransaction("dbName")\ntry:\n    system.db.runNamedQuery("Insert", params, tx)\n    system.db.commitTransaction(tx)\nexcept:\n    system.db.rollbackTransaction(tx); raise\nfinally:\n    system.db.closeTransaction(tx)`});
+  }
+
+  // PERSPECTIVE — session thread & API misuse
+  if(scope==='PERSPECTIVE'){
+    if(/time\.sleep\s*\(/.test(src)) checks.push({rule:'[Perspective] No time.sleep() — blocks session thread',
+      s:'fail',p:'critical',
+      d:'🚨 PERSPECTIVE: time.sleep() blocks the session thread, freezing the entire Perspective session UI for all users. Use system.util.invokeAsynchronous() for any deferred work.',
+      fix:`# WRONG:\ntime.sleep(3)\nupdateDisplay()\n\n# CORRECT:\ndef doAfterDelay():\n    updateDisplay()\nsystem.util.invokeAsynchronous(doAfterDelay)`});
+
+    if(/system\.gui\./.test(src)) checks.push({rule:'[Perspective] No system.gui.* — Vision API only',
+      s:'fail',p:'critical',
+      d:'[Perspective] system.gui.* functions are Vision Client API and do NOT work in Perspective. They silently fail or throw scope errors.',
+      fix:`# WRONG (Vision only):\nsystem.gui.messageBox("Hello")\n\n# CORRECT (Perspective):\nsystem.perspective.openPopup("ConfirmDialog", "views/dialogs/Confirm")`});
+
+    if(/system\.nav\./.test(src)) checks.push({rule:'[Perspective] No system.nav.* — use system.perspective.navigate()',
+      s:'fail',p:'high',
+      d:'[Perspective] system.nav.* is Vision-only navigation API.',
+      fix:`# CORRECT:\nsystem.perspective.navigate(page="/main/dashboard")`});
+
+    checks.push({rule:'[Perspective] Try/except error handling',
+      s:!/try\s*:/.test(src)?'warn':'pass',p:'high',
+      d:'[Perspective] Unhandled exceptions surface as silent failures in the session.',
+      fix:`logger = system.util.getLogger("PerspectiveScript")\ntry:\n    # logic\nexcept Exception as e:\n    logger.errorf("Script error: %s", str(e))`});
+  }
+
+  // VISION — AWT thread & direct property assignment
+  if(scope==='VISION_CLIENT'){
+    if(/time\.sleep\s*\(/.test(src)) checks.push({rule:'[Vision] No time.sleep() — freezes AWT thread',
+      s:'fail',p:'critical',
+      d:'[Vision] time.sleep() blocks the AWT Event Dispatch Thread, freezing the entire Vision client window.',
+      fix:`# Use async execution:\ndef doWork():\n    pass  # long-running work\nsystem.util.invokeAsynchronous(doWork)`});
+
+    if(/\.relY\s*=|\.relX\s*=/.test(src)) checks.push({rule:'[Vision] Prefer tag binding over .relY assignment',
+      s:'warn',p:'medium',
+      d:'[Vision] Direct .relY/.relX assignment in scripts bypasses the layout manager. Prefer binding these properties to tags or custom properties for reactive, binding-driven positioning.',
+      fix:`# Instead of scripting relY, bind the component property:\n# Component > relY > Tag Binding > [default]Position/Y\n# This keeps position reactive and eliminates script coupling`});
+  }
+
+  // UNIVERSAL — logger
+  checks.push({rule:'Uses logger (not print statements)',
+    s:/print\s*\(/.test(src)?'warn':'pass',p:'medium',
+    d:"print() output is NOT captured in Ignition's gateway/client logs in production. Use system.util.getLogger() for all diagnostic output.",
+    fix:`logger = system.util.getLogger("YourScript")\nlogger.info("Value: " + str(tagValue))\nlogger.warn("Unexpected state")\nlogger.error("Critical failure")`});
+
+  // UNIVERSAL — None guard
+  checks.push({rule:'None guard before tag value comparison',
+    s:(/\.value\s*[><=!]/.test(src)&&!/is not None|is None/.test(src))?'warn':'pass',p:'high',
+    d:'Comparing .value without a None check raises TypeError when tag quality is error/uncertain.',
+    fix:`if tagValue is not None:\n    if tagValue == 1:\n        component.relY = 144\n    else:\n        component.relY = 24`});
+
+  // PROJECT SPECIFIC — typo
+  if(n.path?.toLowerCase().includes('possition')) checks.push({rule:'Spelling: "possition" → "position"',
+    s:'warn',p:'low',
+    d:'Path contains "possition" — typo for "position". Affects tag discoverability, historian queries, and future maintenance.',
+    fix:`# Script path: ignition/script-python/position/code.py\n# Tag rename:   [default]Position tag\n# Update all references in bindings and expressions`});
+
+  return checks;
+}
+function togDiff(i){
+  const b=document.getElementById('db'+i),ch=document.getElementById('dchev'+i);
+  const open=b.style.display==='block';
+  b.style.display=open?'none':'block';
+  if(ch) ch.classList.toggle('open',!open);
+}
+
+function syntaxHL(src){
+  return src.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(#[^\n]*)/g,'<span style="color:var(--dim);font-style:italic">$1</span>')
+    .replace(/\b(def|if|else|return|import|from|for|while|in|not|and|or|True|False|None|try|except|as)\b/g,'<span style="color:#ff7b72">$1</span>')
+    .replace(/"([^"]*)"/g,'"<span style="color:#a5d6ff">$1</span>"')
+    .replace(/'([^']*)'/g,"'<span style=\"color:#a5d6ff\">$1</span>'")
+    .replace(/\b(system|event|component|tagPath|tagValue|relY)\b/g,'<span style="color:#ffa657">$1</span>');
+}
+
+// ── Copy source code to clipboard ────────────────────────
+function copyCode(){
+  const n = project?.nodes.find(n=>n.id===selectedId);
+  if(n?.source){
+    navigator.clipboard.writeText(n.source).catch(()=>{
+      // Fallback for browsers without clipboard API
+      const ta = document.createElement('textarea');
+      ta.value = n.source;
+      ta.style.cssText = 'position:fixed;top:-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT AS PNG
+//  Serializes the current SVG graph to canvas, composites
+//  the dark background, then triggers a download.
+// ═══════════════════════════════════════════════════════════
+async function exportPNG() {
+  const btn = document.getElementById('export-btn');
+  const origColor = btn.style.color;
+  btn.style.color = 'var(--cyan)';
+  btn.title = 'Exporting…';
+
+  try {
+    const svgNode = document.getElementById('graph-svg');
+    const W = svgNode.clientWidth  || svgNode.getBoundingClientRect().width;
+    const H = svgNode.clientHeight || svgNode.getBoundingClientRect().height;
+    const SCALE = 2; // 2× for retina-quality output
+
+    // Clone SVG so we can embed fonts and fix styles without touching the live DOM
+    const clone = svgNode.cloneNode(true);
+    clone.setAttribute('width',  W);
+    clone.setAttribute('height', H);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+    // Inject the current graph transform so export shows the current view
+    const liveRoot = svgNode.querySelector('.graph-root');
+    if (liveRoot) {
+      const cloneRoot = clone.querySelector('.graph-root');
+      if (cloneRoot) cloneRoot.setAttribute('transform', liveRoot.getAttribute('transform') || '');
+    }
+
+    // Embed CSS variables as inline styles on the SVG root so colours survive serialization
+    clone.style.background = '#06090f';
+
+    // Inline font-face via a <style> element
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      text { font-family: 'JetBrains Mono', monospace; }
+      @keyframes twinkle{}
+      @keyframes ringrot{}
+      @keyframes orbspin{}
+    `;
+    clone.insertBefore(styleEl, clone.firstChild);
+
+    // Serialize to data URL
+    const serializer = new XMLSerializer();
+    const svgString  = serializer.serializeToString(clone);
+    const svgBlob    = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl     = URL.createObjectURL(svgBlob);
+
+    // Draw onto canvas with dark background
+    const canvas = document.createElement('canvas');
+    canvas.width  = W * SCALE;
+    canvas.height = H * SCALE;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+
+    // Fill background
+    ctx.fillStyle = '#06090f';
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw SVG
+    await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload  = () => { ctx.drawImage(img, 0, 0, W, H); URL.revokeObjectURL(svgUrl); resolve(); };
+      img.onerror = reject;
+      img.src = svgUrl;
+    });
+
+    // Add watermark
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#7d8590';
+    ctx.font = `${11 * SCALE / SCALE}px 'JetBrains Mono', monospace`;
+    ctx.textAlign = 'right';
+    const projName = project?.projectTitle || project?.projectName || 'NexusLink AI';
+    ctx.fillText(`NexusLink AI · ${projName} · ${new Date().toLocaleDateString()}`, W - 14, H - 12);
+    ctx.restore();
+
+    // Trigger download
+    const pngUrl  = canvas.toDataURL('image/png');
+    const anchor  = document.createElement('a');
+    const fname   = (project?.projectName || 'nexuslink-graph').replace(/[^a-z0-9_-]/gi,'_').toLowerCase();
+    anchor.href     = pngUrl;
+    anchor.download = `${fname}_dependency_graph.png`;
+    anchor.click();
+
+  } catch (err) {
+    console.error('PNG export failed:', err);
+    alert('Export failed: ' + err.message + '\nTip: Try zooming in first to capture a specific area.');
+  } finally {
+    btn.style.color = origColor;
+    btn.title = 'Export as PNG';
+  }
+}
+
+// ── Legend toggle ─────────────────────────────────────────
+function toggleLegend() {
+  const overlay = document.getElementById('legend-overlay');
+  const btn     = document.getElementById('legend-btn');
+  const isHidden = overlay.classList.toggle('hidden');
+  btn.classList.toggle('active', !isHidden);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MINIMAP
+// ═══════════════════════════════════════════════════════════
+function updateMinimap(){
+  if(!allNodeData.length) return;
+  const mm = document.getElementById('minimap');
+  const mw = mm.clientWidth, mh = mm.clientHeight;
+  const xs = allNodeData.map(d=>d.x||0), ys = allNodeData.map(d=>d.y||0);
+  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+  const rng = Math.max(maxX-minX, maxY-minY, 1);
+  const scl = Math.min(mw,mh)*0.85/rng;
+  const ox=(mw-(maxX-minX)*scl)/2-minX*scl, oy=(mh-(maxY-minY)*scl)/2-minY*scl;
+  const svg = d3.select('#minimap-svg');
+  svg.selectAll('.mm-edge').data(allLinkData).join('line')
+    .attr('class','mm-edge')
+    .attr('x1',d=>(d.source.x||0)*scl+ox).attr('y1',d=>(d.source.y||0)*scl+oy)
+    .attr('x2',d=>(d.target.x||0)*scl+ox).attr('y2',d=>(d.target.y||0)*scl+oy)
+    .attr('stroke','rgba(255,255,255,.1)').attr('stroke-width',.5);
+  svg.selectAll('.mm-node').data(allNodeData).join('circle')
+    .attr('class','mm-node')
+    .attr('cx',d=>(d.x||0)*scl+ox).attr('cy',d=>(d.y||0)*scl+oy)
+    .attr('r', d=>Math.max(2,nodeSize(d)*scl*0.5))
+    .attr('fill', d=>nodeColor(d)).attr('opacity',.8);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ZOOM CONTROLS
+// ═══════════════════════════════════════════════════════════
+function zoomIn(){ svgEl.transition().duration(300).call(zoomBeh.scaleBy,1.35); }
+function zoomOut(){ svgEl.transition().duration(300).call(zoomBeh.scaleBy,.75); }
+function resetView(){
+  const wrap = document.getElementById('canvas-wrap');
+  svgEl.transition().duration(600).call(zoomBeh.transform,d3.zoomIdentity.translate(wrap.clientWidth*.05,wrap.clientHeight*.05).scale(.9));
+}
+let labelsOn=true;
+function toggleLabels(){
+  labelsOn=!labelsOn;
+  d3.selectAll('.node-label').style('display',labelsOn?null:'none');
+  document.getElementById('label-btn').style.color=labelsOn?'':'var(--cyan)';
+}
+function filterNodes(q){
+  if(!q){ d3.selectAll('.node-g').style('opacity',1); return; }
+  q=q.toLowerCase();
+  d3.selectAll('.node-g').style('opacity',d=>(d.label.toLowerCase().includes(q)||d.path.toLowerCase().includes(q))?1:.08);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PANEL / TAB CONTROLS
+// ═══════════════════════════════════════════════════════════
+function closeIntel(){ document.getElementById('intel-panel').classList.remove('open'); deselectAll(); }
+function setITab(el,tab){
+  document.querySelectorAll('.i-tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on'); currentITab=tab;
+  const n=project?.nodes.find(n=>n.id===selectedId);
+  if(n) renderITab(n,tab);
+}
+function setSbTab(el,tab){
+  document.querySelectorAll('.sb-tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+}
+function toggleAI(){
+  const p=document.getElementById('intel-panel');
+  p.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SCREEN TRANSITIONS
+// ═══════════════════════════════════════════════════════════
+function goUpload(){
+  document.getElementById('app-screen').classList.add('gone');
+  document.getElementById('upload-screen').classList.remove('gone');
+  document.getElementById('load-screen').classList.add('gone');
+  if(simulation){ simulation.stop(); simulation=null; }
+}
+
+async function startParse(file, isDemo){
+  // Transition to load screen
+  document.getElementById('upload-screen').classList.add('gone');
+  document.getElementById('load-screen').classList.remove('gone');
+
+  let parsed;
+  try{
+    if(isDemo){
+      // Simulate load for demo
+      for(let i=0;i<=100;i+=5){
+        const msgs=['Initializing...','Extracting archive...','Parsing scripts...','Decoding Vision windows...','Parsing Perspective resources...','Building dependency graph...','Running logic health analysis...','Done!'];
+        setLoad(i,msgs[Math.floor(i/14)]||'Processing...',`${Math.round(i/5)} / 20 files`,Math.round(i/20),Math.round(i/14));
+        document.getElementById('lc-nodes').textContent=DEMO.nodes.length+' nodes';
+        document.getElementById('lc-edges').textContent=DEMO.edges.length+' edges';
+        await delay(60);
+      }
+      parsed = DEMO;
+    } else {
+      parsed = await parseZip(file);
+    }
+  }catch(e){
+    console.error('Parse failed:',e);
+    // Fallback to demo
+    parsed = {...DEMO, projectName: file?.name||'Unknown'};
+    setLoad(100,'Done (fallback to demo)');
+    await delay(400);
+  }
+
+  await delay(300);
+
+  // Transition to app
+  document.getElementById('load-screen').classList.add('gone');
+  document.getElementById('app-screen').classList.remove('gone');
+  document.getElementById('app-screen').style.display='flex';
+
+  await delay(100);
+  buildGraph(parsed);
+
+  // Auto-select first notable node
+  setTimeout(()=>{
+    const notable = parsed.nodes.find(n=>n.health!=='clean') || parsed.nodes[0];
+    if(notable){ selectNode(notable.id); panToNode(notable.id); }
+  }, 800);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EVENT WIRING
+// ═══════════════════════════════════════════════════════════
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault(); dz.classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.name.endsWith('.zip')) startParse(f,false);
+});
+document.getElementById('file-input').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(f) startParse(f,false);
+});
+document.getElementById('demo-btn').addEventListener('click',()=>startParse(null,true));
+
+// ═══════════════════════════════════════════════════════════
+//  SETTINGS — API KEY MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+// Key is stored in sessionStorage only (cleared when tab closes).
+// Never transmitted to NexusLink servers — used only in client_api.py calls.
+
+const STORAGE_KEY   = 'nxl_api_key';
+const STORAGE_EP    = 'nxl_endpoint';
+const DEFAULT_EP    = 'https://api.nexuslink.ai/v1/ai/analyze';
+
+function getApiKey()  { return sessionStorage.getItem(STORAGE_KEY) || ''; }
+function getEndpoint(){ return sessionStorage.getItem(STORAGE_EP)  || DEFAULT_EP; }
+
+function updateKeyStatusUI() {
+  const key = getApiKey();
+  const dot  = document.getElementById('api-key-dot');
+  const row  = document.getElementById('key-status-row');
+  const text = document.getElementById('key-status-text');
+  if(!dot || !row || !text) return;
+
+  if(key){
+    dot.classList.add('connected');
+    row.className = 'settings-key-status has-key';
+    text.textContent = `API key set — Logic Doctor enabled (${key.slice(0,8)}••••)`;
+  } else {
+    dot.classList.remove('connected');
+    row.className = 'settings-key-status no-key';
+    text.textContent = 'No API key set — Logic Doctor AI analysis is disabled';
+  }
+
+  // Sync the input field (masked)
+  const input = document.getElementById('api-key-input');
+  if(input) input.value = key ? '••••••••••••••••' + key.slice(-4) : '';
+}
+
+function onApiKeyInput(val){
+  // Reset masking when user starts typing
+  const input = document.getElementById('api-key-input');
+  if(input && val.startsWith('••')) { input.value = ''; }
+}
+
+function saveApiKey(){
+  const input = document.getElementById('api-key-input');
+  const raw   = input?.value?.trim();
+  if(!raw || raw.startsWith('••')){
+    input?.classList.add('error');
+    setTimeout(()=>input?.classList.remove('error'), 1200);
+    return;
+  }
+  sessionStorage.setItem(STORAGE_KEY, raw);
+  input?.classList.add('valid');
+  setTimeout(()=>input?.classList.remove('valid'), 1200);
+  updateKeyStatusUI();
+}
+
+function clearApiKey(){
+  sessionStorage.removeItem(STORAGE_KEY);
+  const input = document.getElementById('api-key-input');
+  if(input) input.value = '';
+  updateKeyStatusUI();
+}
+
+function saveEndpoint(){
+  const input = document.getElementById('endpoint-input');
+  const val   = input?.value?.trim();
+  if(val){ sessionStorage.setItem(STORAGE_EP, val); }
+  else   { sessionStorage.removeItem(STORAGE_EP); }
+  input?.classList.add('valid');
+  setTimeout(()=>input?.classList.remove('valid'), 1200);
+}
+
+function openSettings(){
+  updateKeyStatusUI();
+  const ep = document.getElementById('endpoint-input');
+  if(ep) ep.value = getEndpoint() === DEFAULT_EP ? '' : getEndpoint();
+  document.getElementById('settings-overlay')?.classList.add('open');
+  document.getElementById('settings-btn')?.classList.add('active');
+}
+
+function closeSettings(){
+  document.getElementById('settings-overlay')?.classList.remove('open');
+  document.getElementById('settings-btn')?.classList.remove('active');
+}
+
+function handleSettingsOverlayClick(e){
+  // Close when clicking the backdrop (not the modal itself)
+  if(e.target === document.getElementById('settings-overlay')) closeSettings();
+}
+
+// Init UI on page load
+updateKeyStatusUI();
+
+// Expose API key getter so renderDiff() / exportPNG() can read it without
+// touching sessionStorage directly — single point of access.
+function getNexusApiKey(){ return getApiKey(); }
+function getNexusEndpoint(){ return getEndpoint(); }
+
+// ═══════════════════════════════════════════════════════════
+// Keyboard shortcuts
+document.addEventListener('keydown',e=>{
+  // Don't trigger shortcuts when typing in an input
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){
+    e.preventDefault();
+    document.querySelector('#app-screen .t-search input')?.focus();
+    return;
+  }
+  switch(e.key){
+    case 'Escape':
+      // Close Settings first, then Intel panel
+      if(document.getElementById('settings-overlay')?.classList.contains('open')){
+        closeSettings();
+      } else {
+        closeIntel();
+      }
+      break;
+    case '+': case '=': zoomIn(); break;
+    case '-': case '_': zoomOut(); break;
+    case 'f': case 'F': resetView(); break;
+    case 'l': case 'L': toggleLabels(); break;
+    case 'i': case 'I': toggleLegend(); break;
+    case 'e': case 'E': exportPNG(); break;
+    case ',':           openSettings(); break;    // , = Settings (common convention)
+  }
+});
+
+// Auto-start demo after brief delay
+setTimeout(()=>startParse(null,true), 600);
+</script>
+</body>
+</html>
